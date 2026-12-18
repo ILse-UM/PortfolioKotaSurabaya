@@ -349,10 +349,47 @@ function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose:
 
 function VideoStage() {
   const input = useRef<HTMLInputElement>(null)
+  const player = useRef<HTMLVideoElement>(null)
+  const startedSource = useRef<string | null>(null)
   const [video, setVideo] = useState<{url:string; name:string} | null>(null)
   const [error, setError] = useState('')
   const [posterFailed, setPosterFailed] = useState(false)
+  const [posterReady, setPosterReady] = useState(false)
+  const [readyVideo, setReadyVideo] = useState<string | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [revealedSource, setRevealedSource] = useState<string | null>(null)
+  const source = video?.url ?? 'poster'
+  const ready = video ? readyVideo===video.url : posterReady || posterFailed
+  const showTitle = scrolled || revealedSource===source
+
   useEffect(() => () => { if (video) URL.revokeObjectURL(video.url) }, [video])
+
+  useEffect(() => {
+    function revealOnScroll() {
+      if (window.scrollY < 12) return
+      setScrolled(true)
+      window.removeEventListener('scroll', revealOnScroll)
+    }
+    window.addEventListener('scroll', revealOnScroll, { passive:true })
+    revealOnScroll()
+    return () => window.removeEventListener('scroll', revealOnScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!ready || scrolled) return
+    const timer = window.setTimeout(()=>setRevealedSource(source),5000)
+    return () => window.clearTimeout(timer)
+  }, [ready, scrolled, source])
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    function respectMotion() {
+      if (preference.matches) player.current?.pause()
+    }
+    preference.addEventListener('change',respectMotion)
+    return () => preference.removeEventListener('change',respectMotion)
+  }, [])
 
   function choose(file?: File) {
     if (!file) return
@@ -361,36 +398,54 @@ function VideoStage() {
       return
     }
     setError('')
+    setPlaying(false)
+    setRevealedSource(null)
     setVideo({url:URL.createObjectURL(file),name:file.name})
   }
 
-  return <div className={`${shell} mt-7 sm:mt-9`}>
+  function togglePlayback() {
+    const element = player.current
+    if (!element) return
+    if (element.paused) void element.play().catch(()=>setError('Video belum bisa diputar. Coba lagi.'))
+    else element.pause()
+  }
+
+  return <section id="hero-video" aria-labelledby="hero-title" className="relative isolate -mr-11 grid min-h-[max(100svh,330px)] grid-rows-[1fr_auto] overflow-hidden bg-forest text-paper sm:-mr-14">
     <input ref={input} type="file" hidden accept="video/*,.mp4,.webm,.mov,.m4v" onChange={event=>{
       choose(event.currentTarget.files?.[0])
       event.currentTarget.value = ''
     }}/>
-    <div className="relative isolate grid aspect-video max-h-[680px] min-h-[235px] place-items-center overflow-hidden rounded-xl bg-forest text-paper sm:rounded-2xl">
-      {video ? <video key={video.url} controls playsInline preload="metadata" src={video.url} aria-label={video.name} onError={()=>{
+    {!posterFailed && <img src="/images/surabaya.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover object-[63%_58%]"/>}
+    {video && <video ref={player} key={video.url} playsInline muted loop preload="auto" src={video.url} aria-hidden="true" onCanPlay={event=>{
+        setReadyVideo(video.url)
+        if (startedSource.current===video.url) return
+        startedSource.current = video.url
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) void event.currentTarget.play().catch(()=>{})
+      }} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>{
         setError('Video ini tidak dapat diputar di browser. Coba MP4 atau WebM.')
+        setPlaying(false)
         setVideo(null)
-      }} className="absolute inset-0 size-full object-contain" /> : <>
-        {!posterFailed && <img src="/images/surabaya.webp" alt="" fetchPriority="high" onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-20 size-full object-cover object-[63%_58%]"/>}
-        <div className="absolute inset-0 -z-10 bg-black/25"/>
-        <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-paper px-5 text-sm font-bold text-forest hover:bg-white"><Icon name="video" size={19}/> Pilih video</button>
-      </>}
+      }} className={`absolute inset-0 -z-20 size-full object-cover ${ready ? 'opacity-100' : 'opacity-0'}`}/>}
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-black/[.58] motion-safe:transition-opacity motion-safe:duration-700 ${showTitle ? 'opacity-100' : 'opacity-0'}`}/>
+    <div className={`self-center px-11 pt-12 text-center motion-safe:transition-[opacity,translate] motion-safe:duration-700 sm:px-16 ${showTitle ? 'translate-y-0 opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}>
+      <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-4 bg-current"/> Jawa Timur, Indonesia <span className="h-px w-4 bg-current"/></p>
+      <h1 id="hero-title" className="mt-3 text-[clamp(46px,13vw,160px)] leading-[.93] font-extrabold tracking-[-.085em]">Surabaya.</h1>
+      <p className="mt-3 text-[clamp(20px,3vw,42px)] leading-tight font-semibold tracking-[-.04em]">Kota Pahlawan, Kota Cerita.</p>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-x-5 border-b border-forest/15 py-1.5 text-left">
-      <div className="min-w-0 py-2">
-        <p className="text-sm font-bold wrap-anywhere">{video?.name ?? 'Video utama'}</p>
-        <p className="mt-1 text-sm text-moss">Video lokal hanya dipratinjau di browser ini dan tidak disimpan.</p>
-        {error && <p role="status" className="mt-1 text-sm font-bold text-forest">{error}</p>}
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-linear-to-t from-black/85 to-transparent px-5 pb-5 pt-12 pr-12 sm:px-10 sm:pr-16 lg:px-14">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 text-sm font-bold text-forest hover:bg-white"><Icon name="video" size={17}/> {video ? 'Ganti video' : 'Pilih video'}</button>
+          {video && <>
+            <button type="button" disabled={!ready} onClick={togglePlayback} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black disabled:cursor-wait">{playing ? 'Jeda' : 'Putar'}</button>
+            <button type="button" onClick={()=>{setVideo(null);setPlaying(false);setError('')}} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black">Hapus</button>
+          </>}
+        </div>
+        <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (video && !ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.')}</p>
       </div>
-      {video && <div className="flex flex-wrap gap-x-4">
-        <button type="button" onClick={()=>input.current?.click()} className="min-h-11 text-sm font-bold underline-offset-4 hover:underline">Ganti video</button>
-        <button type="button" onClick={()=>{setVideo(null);setError('')}} className="min-h-11 text-sm font-semibold text-moss underline-offset-4 hover:underline">Hapus</button>
-      </div>}
+      <a href="#galeri" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Lihat galeri <Icon name="down" size={16}/></a>
     </div>
-  </div>
+  </section>
 }
 
 function PhotoGallery() {
@@ -431,10 +486,12 @@ const sectionLinks = [
 
 function SectionRail() {
   const [active, setActive] = useState<(typeof sectionLinks)[number]['id']>('beranda')
+  const [overVideo, setOverVideo] = useState(true)
 
   useEffect(() => {
     let frame: number | null = null
     const targets = sectionLinks.map(({id})=>({id, element:document.getElementById(id)}))
+    const hero = document.getElementById('hero-video')
     function update() {
       frame = null
       const readingLine = Math.min(240, window.innerHeight * .32)
@@ -444,6 +501,7 @@ function SectionRail() {
       }
       const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
       setActive(atBottom ? 'landmark' : current)
+      setOverVideo((hero?.getBoundingClientRect().bottom ?? 0) > window.innerHeight / 2)
     }
     function queueUpdate() {
       if (frame === null) frame = window.requestAnimationFrame(update)
@@ -462,10 +520,10 @@ function SectionRail() {
   }, [])
 
   return <nav aria-label="Navigasi bagian" className="fixed right-0 top-1/2 z-30 -translate-y-1/2 sm:right-2">
-    <ul className="grid">
+    <ul className={`grid rounded-full ${overVideo ? 'bg-black/65 text-white' : 'text-forest'}`}>
       {sectionLinks.map(({id,label})=><li key={id}>
         <a href={`#${id}`} aria-label={label} aria-current={id===active ? 'location' : undefined} className="group relative flex size-11 items-center justify-end rounded px-2.5 focus-visible:outline-offset-[-3px]">
-          <span aria-hidden="true" className={`h-0.5 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-200 ${id===active ? 'w-7 bg-forest' : 'w-3.5 bg-[#737373] group-hover:w-5 group-hover:bg-forest group-focus-visible:w-5'}`}/>
+          <span aria-hidden="true" className={`h-0.5 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-200 ${id===active ? 'w-7 bg-current' : 'w-3.5 bg-current/65 group-hover:w-5 group-hover:bg-current group-focus-visible:w-5'}`}/>
           <span aria-hidden="true" className="pointer-events-none absolute right-full mr-1 whitespace-nowrap rounded bg-forest px-3 py-1.5 text-sm font-semibold text-paper opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
         </a>
       </li>)}
@@ -520,14 +578,7 @@ export default function App() {
     <SectionRail />
 
     <main className="pr-11 sm:pr-14">
-      <section aria-labelledby="hero-title" className="pt-8 text-center sm:pt-11">
-        <div className="mx-auto px-5">
-          <p className="flex items-center justify-center gap-2 px-5 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-5 bg-flame"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-flame"/></p>
-          <h1 id="hero-title" className="mt-3 px-2 text-[clamp(53px,13vw,142px)] leading-[.93] font-extrabold tracking-[-.085em]">Surabaya.</h1>
-          <p className="mt-3 text-[clamp(20px,3vw,38px)] leading-tight font-semibold tracking-[-.04em]">Kota Pahlawan, Kota Cerita.</p>
-        </div>
-        <VideoStage />
-      </section>
+      <VideoStage />
 
       <PhotoGallery />
 
