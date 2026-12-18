@@ -247,7 +247,7 @@ function Photo({ file, alt, className = '', imageClass = '', priority = false, c
 }
 
 function Panorama({ id, file, alt, location, number, title }: { id?: string; file: string; alt: string; location: string; number: string; title: string }) {
-  return <figure id={id} className="scroll-mt-0">
+  return <figure id={id} tabIndex={id ? -1 : undefined}>
     <Photo file={file} alt={alt} className="h-[clamp(330px,52vw,700px)]" />
     <figcaption className={`${shell} flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-forest/20 py-4 sm:py-5`}>
       <p className="font-editorial text-[clamp(28px,3.8vw,48px)] leading-none font-semibold">{title}</p>
@@ -256,8 +256,65 @@ function Panorama({ id, file, alt, location, number, title }: { id?: string; fil
   </figure>
 }
 
-export default function App() {
+function TopBar() {
   const [menu,setMenu] = useState(false)
+  const [overContent,setOverContent] = useState(false)
+  const [hidden,setHidden] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const nav = [['Beranda','#beranda'], ['Galeri','#galeri'], ['Peta Interaktif','#peta'], ['Landmark','#landmark']]
+
+  useEffect(() => {
+    let previous = Math.max(0, window.scrollY)
+    let direction = 0
+    let travel = 0
+    let frame: number | null = null
+    setOverContent(previous > 16)
+
+    function update() {
+      frame = null
+      const current = Math.max(0, window.scrollY)
+      const delta = current - previous
+      previous = current
+      setOverContent(current > 16)
+      if (current <= 16) {
+        setHidden(false)
+        travel = 0
+        direction = 0
+      } else if (delta) {
+        const next = Math.sign(delta)
+        travel = next === direction ? travel + Math.abs(delta) : Math.abs(delta)
+        direction = next
+        if (next < 0 && travel >= 10) setHidden(false)
+        if (next > 0 && current > 75 && travel >= 14) setHidden(true)
+      }
+    }
+    function queueUpdate() {
+      if (frame === null) frame = window.requestAnimationFrame(update)
+    }
+    window.addEventListener('scroll', queueUpdate, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', queueUpdate)
+      if (frame !== null) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return <header onKeyDown={event=>{
+    if (event.key==='Escape' && menu) {
+      setMenu(false)
+      menuButton.current?.focus()
+    }
+  }} className={`sticky top-0 z-50 motion-safe:transition-[translate,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-out ${overContent || menu ? 'bg-paper/85 shadow-[0_1px_0_rgba(20,46,36,.12)] backdrop-blur-md' : 'bg-transparent'} ${hidden && !menu ? 'pointer-events-none -translate-y-[calc(100%+2px)] has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0' : 'translate-y-0'}`}>
+    <div className={`${shell} flex min-h-[var(--top-bar-height)] items-center justify-between gap-5`}>
+      <Brand />
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href])=><a key={href} href={href} className="inline-flex min-h-11 items-center text-sm font-extrabold hover:text-[#ab3b16]">{label}</a>)}</nav>
+      <a href="#peta" className="hidden min-h-11 items-center gap-2 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest md:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
+      <button ref={menuButton} aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center md:hidden"><Icon name={menu?'close':'menu'}/></button>
+    </div>
+    <nav id="nav-mobile" aria-label="Navigasi seluler" className={`${shell} absolute inset-x-0 top-full border-b border-forest/15 bg-paper/95 py-3 shadow-md backdrop-blur-md ${menu ? 'grid md:hidden' : 'hidden'}`}>{nav.map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)} className="flex min-h-11 items-center font-extrabold">{label}</a>)}</nav>
+  </header>
+}
+
+export default function App() {
   const [filter,setFilter] = useState<Filter>('Semua')
   const [selected,setSelected] = useState(places[0].id)
   const [imported,setImported] = useState<Place[]>([])
@@ -266,7 +323,6 @@ export default function App() {
   const upload = useRef<HTMLInputElement>(null)
   const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
-  const nav = [['Beranda','#beranda'], ['Galeri','#galeri'], ['Peta Interaktif','#peta'], ['Landmark','#landmark']]
 
   async function loadFile(file?: File) {
     if (!file) return
@@ -290,16 +346,8 @@ export default function App() {
     }
   }
 
-  return <>
-    <header id="beranda" className="relative z-10 border-b border-forest/10 bg-paper">
-      <div className={`${shell} flex min-h-[75px] items-center justify-between gap-5`}>
-        <Brand />
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href],i)=><a key={href} href={href} className={`relative inline-flex min-h-11 items-center text-sm font-extrabold hover:text-[#ab3b16] ${i===0 ? 'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-flame' : ''}`}>{label}</a>)}</nav>
-        <a href="#peta" className="hidden min-h-11 items-center gap-2 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest md:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
-        <button aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center md:hidden"><Icon name={menu?'close':'menu'}/></button>
-      </div>
-      {menu && <nav id="nav-mobile" aria-label="Navigasi seluler" className={`${shell} absolute left-0 right-0 top-full grid border-b border-forest/15 bg-paper py-3 shadow-md md:hidden`}>{nav.map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)} className="flex min-h-11 items-center font-extrabold">{label}</a>)}</nav>}
-    </header>
+  return <div id="beranda" tabIndex={-1}>
+    <TopBar />
 
     <main>
       <section aria-labelledby="hero-title" className="relative mx-auto max-w-[1680px] pb-9 pt-10 text-center sm:pb-12 sm:pt-12 lg:pt-[52px]">
@@ -326,8 +374,8 @@ export default function App() {
 
       <Panorama id="galeri" number="01" file="kota-lama" alt="Ilustrasi jalan pejalan kaki dengan bangunan kolonial dan pohon palem di Kota Lama Surabaya" location="Kota Lama, Surabaya Utara" title="Menyusuri Kota Lama" />
 
-      <section id="peta" aria-labelledby="map-title" className="scroll-mt-6 pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
-        <div className={`${shell} flex flex-wrap items-end justify-between gap-5`}>
+      <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
+        <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
           <div>
             <SectionTag>Atlas Kota / Peta interaktif</SectionTag>
             <h2 id="map-title" className="mt-2 font-display text-[clamp(48px,7vw,90px)] leading-[.93] font-extrabold tracking-[-.025em] uppercase">Jelajahi Surabaya<span className="text-[#c64b20]">.</span></h2>
@@ -366,11 +414,13 @@ export default function App() {
 
       <Panorama number="02" file="kenjeran" alt="Ilustrasi perahu kayu di pesisir Kenjeran dengan Jembatan Suramadu di kejauhan saat fajar" location="Kenjeran, Surabaya Timur" title="Pagi di tepi Selat Madura" />
 
-      <section id="landmark" aria-labelledby="landmark-title" className="scroll-mt-0">
+      <section aria-labelledby="landmark-title">
         <div className={`${shell} py-15 sm:py-20`}>
-          <SectionTag>Galeri / Ikon kota</SectionTag>
-          <h2 id="landmark-title" className="mt-2 font-display text-[clamp(48px,7vw,88px)] leading-none font-extrabold tracking-[-.025em] uppercase">Landmark Pilihan<span className="text-[#c64b20]">.</span></h2>
-          <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
+          <div id="landmark" tabIndex={-1} className="scroll-mt-4">
+            <SectionTag>Galeri / Ikon kota</SectionTag>
+            <h2 id="landmark-title" className="mt-2 font-display text-[clamp(48px,7vw,88px)] leading-none font-extrabold tracking-[-.025em] uppercase">Landmark Pilihan<span className="text-[#c64b20]">.</span></h2>
+            <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
+          </div>
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
             {places.filter(p=>p.image!==undefined).map((p,i)=><a href="#peta" key={p.id} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className={`group min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
               <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'} imageClass="transition-transform duration-500 group-hover:scale-105"/>
@@ -390,5 +440,5 @@ export default function App() {
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
-  </>
+  </div>
 }

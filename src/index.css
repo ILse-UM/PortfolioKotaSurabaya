@@ -13,9 +13,11 @@
 
 @layer base {
   html {
+    --top-bar-height: 75px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    scroll-padding-top: var(--top-bar-height);
   }
 
   body {
