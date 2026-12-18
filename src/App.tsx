@@ -6,24 +6,52 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import shp from 'shpjs'
 
 type Point = [number, number]
-type Volume = { rings: Point[][]; base: number; height: number; tip?: Point }
-type Category = 'Sejarah' | 'Arsitektur' | 'Infrastruktur' | 'Impor'
-type Place = { id: string; name: string; category: Category; area: string; position: Point; description: string; image?: number; volumes: Volume[]; imported?: boolean }
+type Volume = { rings: Point[][]; base: number; height: number }
+const facilityTypes = ['Kolam retensi', 'IPLT', 'Bank sampah', 'TPS3R', 'Air bersih'] as const
+type Category = (typeof facilityTypes)[number] | 'Impor'
+type Place = { id: string; name: string; category: Category; area: string; position: Point; description: string; volumes: Volume[]; imported?: boolean }
+const filters = ['Semua', ...facilityTypes] as const
+type Filter = 'Semua' | Category
+const markerColors: Record<Category,string> = { 'Kolam retensi': '#245b80', IPLT: '#804a2d', 'Bank sampah': '#27624f', TPS3R: '#584278', 'Air bersih': '#236b72', Impor: '#454545' }
 
-const rectangle = (x: number, y: number, w: number, d: number): Point[] => [[x-w/2,y-d/2],[x+w/2,y-d/2],[x+w/2,y+d/2],[x-w/2,y+d/2]]
-const box = (x: number, y: number, w: number, d: number, height: number, base = 0, tip?: Point): Volume => ({ rings: [rectangle(x,y,w,d)], height, base, tip })
-const places: Place[] = [
-  { id: 'tugu', name: 'Tugu Pahlawan', category: 'Sejarah', area: 'Bubutan', position: [112.7379,-7.2457], description: 'Monumen ikonik yang mengenang perjuangan rakyat Surabaya dalam peristiwa 10 November 1945.', image: 0, volumes: [box(0,0,30,30,2),box(0,0,21,21,4,2),box(0,0,11,11,7,4),box(0,0,6,6,29,7),box(0,0,6,6,41,29,[0,0])] },
-  { id: 'sampoerna', name: 'House of Sampoerna', category: 'Arsitektur', area: 'Krembangan', position: [112.7321,-7.2309], description: 'Bangunan berarsitektur kolonial yang menjadi bagian dari lanskap bersejarah Surabaya Utara.', image: 1, volumes: [box(0,0,45,26,10),box(0,0,45,26,19,10,[0,0]),box(0,-15,20,8,9),...[-7,-2,2,7].map(x=>box(x,-20,1.6,1.6,8))] },
-  { id: 'suramadu', name: 'Jembatan Suramadu', category: 'Infrastruktur', area: 'Kenjeran', position: [112.7808,-7.1925], description: 'Bentang ikonik di atas Selat Madura yang menghubungkan Surabaya dengan Pulau Madura.', image: 2, volumes: [box(0,0,104,9,10,7), ...[-24,24].flatMap(x => [box(x,-5,5,4,31),box(x,5,5,4,31),box(x,0,5,10,31,28)])] },
-  { id: 'balai', name: 'Balai Kota Surabaya', category: 'Arsitektur', area: 'Genteng', position: [112.7432,-7.2591], description: 'Pusat pemerintahan kota dengan fasad simetris dan halaman luas di kawasan pusat Surabaya.', volumes: [box(0,0,52,23,13),box(0,0,25,23,21,13,[0,0]),box(0,-12,19,7,11)] },
-  { id: 'pemuda', name: 'Balai Pemuda', category: 'Sejarah', area: 'Genteng', position: [112.7463,-7.2654], description: 'Bangunan cagar budaya yang kini menjadi ruang seni, pameran, dan kegiatan publik.', volumes: [box(0,0,37,24,9),box(0,0,37,24,16,9,[0,0]),box(13,-10,10,10,18),box(13,-10,10,10,23,18,[13,-10])] },
-  { id: 'suroboyo', name: 'Patung Suro dan Boyo', category: 'Sejarah', area: 'Wonokromo', position: [112.7378,-7.2952], description: 'Patung yang mengabadikan legenda ikan sura dan buaya, dua figur di balik identitas kota.', volumes: [box(0,0,20,20,3),box(0,0,12,12,5,3),box(-2,-2,4,4,13,5,[2,1]),box(3,2,4,4,15,5,[-2,0])] },
+// Points.shp (WGS84), with feature names from Points.dbf, in source order.
+const sourcePoints: [string, number, number, number][] = [
+  ['Kolam Retensi Sumber Sari',119.42213888900005,-1.4354722219999303,0],
+  ['Kolam Retensi Karave',119.413555556,-1.4836111109999592,0],
+  ['Kolam Retensi Balanti',119.37593333300003,-1.5712499999999636,0],
+  ['IPLT',119.37465889100008,-1.572751581999967,1],
+  ['Bank Sampah 7',119.33996014100002,-1.5137503949999314,2],
+  ['Bank Sampah 2',119.32744095400007,-1.593000682999957,2],
+  ['TPS3R 1',119.33312285800002,-1.4772222219999662,3],
+  ['Bank Sampah 1',119.35792279300004,-1.4685441999999398,2],
+  ['Bank Sampah 5',119.46585879400004,-1.508290354999929,2],
+  ['Bank Sampah 4',119.4275873150001,-1.6007791189999807,2],
+  ['Bank Sampah 3',119.36403471400003,-1.4898881939999455,2],
+  ['Bank Sampah 6',119.41242461000003,-1.5615347089999432,2],
+  ['Bank Sampah 8',119.38253956300002,-1.6210444149999717,2],
+  ['TPS3R 2',119.3720434080001,-1.5671036929999786,3],
+  ['IPAM Sub Unit IKK Rencana',119.47050737200003,-1.491654303999951,4],
+  ['IKK Baras',119.32295542600002,-1.608597490999955,4],
+  ['IPAM Rencana Bulu Taba',119.40690466800004,-1.480293010999958,5],
+  ['RWH Komunal Balanti',119.44991666700002,-1.597722221999959,6],
 ]
-const filters = ['Semua', 'Sejarah', 'Arsitektur', 'Infrastruktur'] as const
-type Filter = (typeof filters)[number] | 'Impor'
-const markerColors: Record<Category,string> = { Sejarah: '#df622f', Arsitektur: '#2d6952', Infrastruktur: '#295f82', Impor: '#70499b' }
-const region = { west: 112.675, east: 112.84, north: -7.167, south: -7.32 }
+const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
+  id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[Math.min(symbol,4)],
+  area: '5 Aspek', description: 'Shapefile menyediakan koordinat titik, tanpa geometri untuk model 3D.', volumes: [],
+}))
+const galleryLandmarks = [
+  { name: 'Tugu Pahlawan', category: 'Sejarah', area: 'Bubutan', description: 'Monumen yang mengenang perjuangan rakyat Surabaya dalam peristiwa 10 November 1945.' },
+  { name: 'House of Sampoerna', category: 'Arsitektur', area: 'Krembangan', description: 'Bangunan berarsitektur kolonial yang menjadi bagian dari lanskap bersejarah Surabaya Utara.' },
+  { name: 'Jembatan Suramadu', category: 'Infrastruktur', area: 'Kenjeran', description: 'Jembatan di atas Selat Madura yang menghubungkan Surabaya dengan Pulau Madura.' },
+]
+
+function pointExtent(entries: Place[]) {
+  const xs = entries.map(p=>p.position[0]), ys = entries.map(p=>p.position[1])
+  const dx = Math.max(.001,(Math.max(...xs)-Math.min(...xs))*.18), dy = Math.max(.001,(Math.max(...ys)-Math.min(...ys))*.18)
+  return { west:Math.min(...xs)-dx, east:Math.max(...xs)+dx, south:Math.min(...ys)-dy, north:Math.max(...ys)+dy }
+}
+const region = pointExtent(places)
+const initialCenter: Point = [(region.east+region.west)/2,(region.north+region.south)/2]
 const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]'
 const snapshots = [
   { file: 'editorial-0', label: 'Kota Lama', alt: 'Pesepeda melintas di depan bangunan kolonial Kota Lama', position: 'left-[3.5%] top-[11%] xl:left-[4.5%]' },
@@ -80,10 +108,10 @@ function Model({ place, angle }: { place: Place; angle: number }) {
       const sides = v.rings.flatMap((ring, i) => ring.map((a,j) => {
         const b = ring[(j+1)%ring.length]
         const [ax,ay]=rotate(a), [bx,by]=rotate(b)
-        const d = v.tip ? [project(a,v.base),project(b,v.base),project(v.tip,v.height)] : [project(a,v.base),project(b,v.base),project(b,v.height),project(a,v.height)]
+        const d = [project(a,v.base),project(b,v.base),project(b,v.height),project(a,v.height)]
         return { path: path(d), depth: (ay+by)/2+i*.001, color: bx > ax ? '#8b8b89' : '#575755' }
       }))
-      return [{ height:v.height, base:v.base, sides, top: v.tip ? '' : top }]
+      return [{ height:v.height, base:v.base, sides, top }]
     }).sort((a,b)=>a.base-b.base)
     return faces
   }, [angle,place])
@@ -108,27 +136,22 @@ function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angl
     <p className="flex items-center gap-2 pr-10 text-xs font-extrabold tracking-wider uppercase"><span className="size-2 shrink-0 rounded-full" style={{background:markerColors[place.category]}}/>{place.category} / {place.area}</p>
     <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 text-2xl leading-tight font-bold tracking-tight">{place.name}</h3>
     <p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{place.description}</p>
-    <p className="mt-2 text-xs font-extrabold tracking-wider uppercase">{place.imported ? 'Model shapefile' : 'Model ilustratif'}</p>
-    <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
+    <p className="mt-2 text-sm font-semibold tabular-nums text-moss">{place.position[1].toFixed(6)}° lintang, {place.position[0].toFixed(6)}° bujur</p>
+    {place.volumes.length>0 && <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
       <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 min-w-0 flex-1 cursor-ew-resize accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>onRotate(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
       <button type="button" onClick={()=>onRotate(35)} aria-label="Reset rotasi" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-forest/10"><Icon name="rotate" size={16}/></button>
-    </div>
+    </div>}
   </div>
 }
 
-function MapBackdrop() {
-  return <svg aria-hidden="true" className="size-full" viewBox="0 0 780 506" preserveAspectRatio="none">
-    <defs><pattern id="street-pattern" width="52" height="53" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><path d="M0 2h52M2 0v53M0 26h52M29 2v25M39 26v27" stroke="#fffdf5" strokeWidth="2" fill="none"/></pattern></defs>
-    <path fill="#a8cbd5" d="M0 0h780v506H0z"/>
-    <path fill="#ece9dd" d="M0 0h403l14 35-35 17 8 24 54 15 74 64 68 10 50 36 52 27 45 53 47 13v212H0z"/>
-    <path fill="url(#street-pattern)" d="M0 0h403l14 35-35 17 8 24 54 15 74 64 68 10 50 36 52 27 45 53 47 13v212H0z"/>
-    <path fill="#c9dbbf" d="m579 205 38 8 45 40 26 20 20 45-49-4-37-25-37-42Zm-485 76 46-10 38 42-16 24-74-12Zm455 90 60 6 21 32-40 41-55-16Z"/>
-    <path d="M275 506c6-64 51-94 79-144 18-32 30-73 54-110 20-31-1-85 25-166M780 447c-110 1-197-25-279-83s-88-80-155-90-160-54-346-41M3 455c115-62 213-15 311-87s141-203 190-214" stroke="#fffdf5" strokeWidth="6" fill="none"/>
-    <path d="M182 506c8-72 76-111 81-151s-28-65 12-106 84-21 92-55-1-50 16-68M600 131l64-131" stroke="#a8cbd5" strokeWidth="4" fill="none"/>
-    <path d="M587 169 638 45" stroke="#fff5e6" strokeWidth="3"/>
-    <text x="530" y="68" fontSize="16" fill="#335e6c" fontFamily="Manrope">Selat Madura</text>
-    <text x="281" y="336" fontSize="17" fill="#496056" fontFamily="Manrope">Surabaya</text>
-  </svg>
+function PointPreview({ place }: { place: Place }) {
+  return <div role="img" aria-label={`Penanda ${place.name}; model 3D tidak tersedia`} className="relative min-h-[300px] flex-1 bg-[#eeeeec] bg-[radial-gradient(circle,#b7b7b3_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
+    <svg aria-hidden="true" viewBox="0 0 300 214" className="absolute inset-0 size-full">
+      <path d="m38 141 112-47 112 47-112 47Z" fill="#ddd" stroke="#aaa"/>
+      <ellipse cx="150" cy="139" rx="25" ry="9" fill="#c2c2c0"/>
+      <g transform="translate(109 58) scale(3.4)" fill={markerColors[place.category]} stroke="#fff" strokeWidth=".6"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5" fill="#fff"/></g>
+    </svg>
+  </div>
 }
 
 function MapView({ visible, selected, detailsId, onPick, children }: { visible: Place[]; selected: string; detailsId?: string; onPick: (id: string, trigger: HTMLButtonElement) => void; children?: ReactNode }) {
@@ -150,7 +173,7 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
     let map: LibreMap | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      map = new maplibre.Map({ container: host.current, style: 'https://tiles.openfreemap.org/styles/positron', center: [112.751,-7.247], zoom: 11.4, pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, scrollZoom: false, attributionControl: { compact: true } })
+      map = new maplibre.Map({ container: host.current, style: 'https://tiles.openfreemap.org/styles/positron', center: initialCenter, zoom: 10.8, pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, scrollZoom: false, attributionControl: { compact: true } })
       instance.current = map
       map.touchZoomRotate.disableRotation()
       timer = setTimeout(()=>setFailed(true), 14000)
@@ -205,14 +228,10 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
     })
   }, [selected, detailsId, visible, ready])
 
-  const fallbackRegion = visible.some(p=>p.imported) ? (() => {
-    const xs = visible.map(p=>p.position[0]), ys = visible.map(p=>p.position[1])
-    const dx = Math.max(.001,(Math.max(...xs)-Math.min(...xs))*.18), dy = Math.max(.001,(Math.max(...ys)-Math.min(...ys))*.18)
-    return { west:Math.min(...xs)-dx, east:Math.max(...xs)+dx, south:Math.min(...ys)-dy, north:Math.max(...ys)+dy }
-  })() : region
-  return <div className="relative min-h-[390px] overflow-hidden bg-[#e9ebdf] lg:min-h-[490px]">
-    <div className="absolute inset-0"><MapBackdrop /></div>
-    <div ref={host} aria-label="Peta interaktif 2D Surabaya" className={`absolute inset-0 ${ready ? '' : 'invisible'}`}/>
+  const fallbackRegion = visible.some(p=>p.imported) ? pointExtent(visible) : region
+  return <div className="relative min-h-[390px] overflow-hidden bg-[#eeeeec] lg:min-h-[490px]">
+    <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,#d6d6d3_1px,transparent_1px),linear-gradient(to_bottom,#d6d6d3_1px,transparent_1px)] bg-size-[32px_32px]" />
+    <div ref={host} aria-label="Peta interaktif 2D titik 5 Aspek" className={`absolute inset-0 ${ready ? '' : 'invisible'}`}/>
     {!ready && visible.map(p=><button key={p.id} onClick={event=>onPick(p.id,event.currentTarget)} aria-label={p.name} aria-haspopup="dialog" aria-expanded={detailsId===p.id} aria-pressed={p.id===selected} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left:`${(p.position[0]-fallbackRegion.west)/(fallbackRegion.east-fallbackRegion.west)*100}%`,top:`${(fallbackRegion.north-p.position[1])/(fallbackRegion.north-fallbackRegion.south)*100}%`}}><span style={{background:markerColors[p.category]}} className={`grid size-8 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-md ${p.id===selected ? 'ring-2 ring-forest ring-offset-1' : ''}`}>{p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')}</span></button>)}
     <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-extrabold tracking-widest shadow-sm"><span className="size-2 rounded-full bg-[#39795c]"/> {ready ? 'PETA 2D' : failed ? 'PETA SKEMATIS' : 'MEMUAT PETA 2D'}</span>
     {ready && <div className="absolute right-3 top-3 grid overflow-hidden rounded-lg border border-forest/15 bg-white shadow-sm">
@@ -464,9 +483,9 @@ export default function App() {
       <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
         <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
           <div>
-            <SectionTag>Atlas Kota / Peta interaktif</SectionTag>
-            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Jelajahi Surabaya.</h2>
-            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Klik titik di peta untuk membuka detail tempat dan memutar model 3D-nya.</p>
+            <SectionTag>5 Aspek / Peta interaktif</SectionTag>
+            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Peta Titik 5 Aspek.</h2>
+            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Klik titik untuk melihat nama, kategori, dan koordinat dari shapefile.</p>
           </div>
           <div>
             <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -490,8 +509,8 @@ export default function App() {
               landmarkTrigger.current?.focus({ preventScroll: true })
             }}/>}
           </MapView>
-          <aside aria-label="Pratinjau model 3D" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
-            {active && <Model place={active} angle={angle}/>}
+          <aside aria-label="Pratinjau titik terpilih" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
+            {active && (active.volumes.length ? <Model place={active} angle={angle}/> : <PointPreview place={active}/>)}
           </aside>
         </div>
         <details className={`${shell} mt-3`}>
@@ -510,12 +529,11 @@ export default function App() {
             <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
           </div>
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
-            {places.filter(p=>p.image!==undefined).map((p,i)=><article key={p.id} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
-              <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
-              <a href="#peta" aria-label={`${p.name}, lihat di peta`} onClick={()=>{setFilter('Semua');selectLandmark(p.id)}} className="group flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
-                <div><p className="text-sm font-semibold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 text-[clamp(23px,2.5vw,34px)] leading-tight font-bold tracking-tight group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-medium text-moss">{p.description}</p></div>
-                <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
-              </a>
+            {galleryLandmarks.map((p,i)=><article key={p.name} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
+              <Photo file={`landmark-${i}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
+              <div className="border-b border-forest/20 pb-4 pt-3">
+                <p className="text-sm font-semibold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 text-[clamp(23px,2.5vw,34px)] leading-tight font-bold tracking-tight">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-medium text-moss">{p.description}</p>
+              </div>
             </article>)}
           </div>
         </div>
