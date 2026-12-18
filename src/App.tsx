@@ -25,6 +25,12 @@ type Filter = (typeof filters)[number] | 'Impor'
 const markerColors: Record<Category,string> = { Sejarah: '#df622f', Arsitektur: '#2d6952', Infrastruktur: '#295f82', Impor: '#70499b' }
 const region = { west: 112.675, east: 112.84, north: -7.167, south: -7.32 }
 const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]'
+const snapshots = [
+  { file: 'editorial-0', label: 'Kota Lama', alt: 'Pesepeda melintas di depan bangunan kolonial Kota Lama', position: 'left-[3.5%] top-[11%] xl:left-[4.5%]' },
+  { file: 'editorial-1', label: 'Dapur Surabaya', alt: 'Pedagang menyajikan semangkuk rawon di pasar', position: 'right-[3.5%] top-[15%] xl:right-[4.5%]' },
+  { file: 'editorial-2', label: 'Mangrove Wonorejo', alt: 'Jalur kayu di tengah hutan mangrove Wonorejo', position: 'left-[6%] top-[57%] xl:left-[7.5%]' },
+  { file: 'editorial-3', label: 'Pesisir Kenjeran', alt: 'Perahu nelayan Kenjeran saat matahari terbenam', position: 'right-[5%] top-[63%] xl:right-[6.5%]' },
+]
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
@@ -79,7 +85,7 @@ function Model({ place }: { place: Place }) {
     }).sort((a,b)=>a.base-b.base)
     return faces
   }, [angle,place])
-  return <div className="overflow-hidden rounded-xl border border-[#dce5d9] bg-[#e6eee3]">
+  return <div className="overflow-hidden bg-[#e6eee3]">
     <div className="relative">
       <svg viewBox="0 0 300 214" className="mx-auto h-[182px] w-full" role="img" aria-label={`Pratinjau tiga dimensi ${place.name}`}>
         <defs><pattern id="model-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#95ad9b"/></pattern></defs>
@@ -231,12 +237,23 @@ function importPlaces(data: unknown): Place[] {
   })
 }
 
-function DestinationImage({ place }: { place: Place }) {
-  const [failed,setFailed] = useState(false)
-  return <div className="relative aspect-[1.45] overflow-hidden bg-[#264737]">
-    {failed ? <div className="absolute inset-0 grid place-items-center text-paper"><Icon name="pin" size={36}/></div> : <img src={`/images/landmark-${place.image}.webp`} alt={`Ilustrasi ${place.name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover transition-transform duration-500 group-hover:scale-105"/>}
-    <span className="absolute bottom-3 left-3 rounded bg-paper px-2.5 py-1.5 text-xs font-extrabold tracking-wider uppercase">{place.category}</span>
+function Photo({ file, alt, className = '', imageClass = '', priority = false, children }: { file: string; alt: string; className?: string; imageClass?: string; priority?: boolean; children?: ReactNode }) {
+  const [failed, setFailed] = useState(false)
+  return <div className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
+    {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#71836b,#29493b_68%)] text-paper"><Icon name="pin" size={30}/></div> :
+      <img src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
+    {children}
   </div>
+}
+
+function Panorama({ id, file, alt, location, number, title }: { id?: string; file: string; alt: string; location: string; number: string; title: string }) {
+  return <figure id={id} className="scroll-mt-0">
+    <Photo file={file} alt={alt} className="h-[clamp(330px,52vw,700px)]" />
+    <figcaption className={`${shell} flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-forest/20 py-4 sm:py-5`}>
+      <p className="font-editorial text-[clamp(28px,3.8vw,48px)] leading-none font-semibold">{title}</p>
+      <p className="py-1 text-sm font-extrabold tracking-[.09em] uppercase"><span className="mr-2 text-[#a83818]">/ {number}</span>{location}</p>
+    </figcaption>
+  </figure>
 }
 
 export default function App() {
@@ -246,11 +263,10 @@ export default function App() {
   const [imported,setImported] = useState<Place[]>([])
   const [status,setStatus] = useState('')
   const [loading,setLoading] = useState(false)
-  const [heroFailed,setHeroFailed] = useState(false)
   const upload = useRef<HTMLInputElement>(null)
   const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
-  const nav = [['Beranda','#beranda'], ['Peta Interaktif','#peta'], ['Landmark','#landmark']]
+  const nav = [['Beranda','#beranda'], ['Galeri','#galeri'], ['Peta Interaktif','#peta'], ['Landmark','#landmark']]
 
   async function loadFile(file?: File) {
     if (!file) return
@@ -276,59 +292,60 @@ export default function App() {
 
   return <>
     <header id="beranda" className="relative z-10 border-b border-forest/10 bg-paper">
-      <div className={`${shell} flex min-h-[78px] items-center justify-between gap-5`}>
+      <div className={`${shell} flex min-h-[75px] items-center justify-between gap-5`}>
         <Brand />
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-9 md:flex">{nav.map(([label,href],i)=><a key={href} href={href} className={`relative inline-flex min-h-11 items-center text-sm font-extrabold hover:text-[#ab3b16] ${i===0 ? 'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-flame' : ''}`}>{label}</a>)}</nav>
-        <a href="#peta" className="hidden min-h-11 items-center gap-3 rounded-md bg-forest px-4 text-sm font-extrabold text-white hover:bg-[#28533f] sm:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
-        <button aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center rounded border border-forest/20 md:hidden"><Icon name={menu?'close':'menu'}/></button>
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href],i)=><a key={href} href={href} className={`relative inline-flex min-h-11 items-center text-sm font-extrabold hover:text-[#ab3b16] ${i===0 ? 'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-flame' : ''}`}>{label}</a>)}</nav>
+        <a href="#peta" className="hidden min-h-11 items-center gap-2 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest md:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
+        <button aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center md:hidden"><Icon name={menu?'close':'menu'}/></button>
       </div>
       {menu && <nav id="nav-mobile" aria-label="Navigasi seluler" className={`${shell} absolute left-0 right-0 top-full grid border-b border-forest/15 bg-paper py-3 shadow-md md:hidden`}>{nav.map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)} className="flex min-h-11 items-center font-extrabold">{label}</a>)}</nav>}
     </header>
 
     <main>
-      <section aria-labelledby="hero-title" className="relative isolate flex min-h-[610px] items-end overflow-hidden bg-[#254535] text-white sm:min-h-[650px] lg:min-h-[640px]">
-        {!heroFailed && <img src="/images/surabaya.webp" alt="" fetchPriority="high" onError={()=>setHeroFailed(true)} className="absolute inset-0 -z-30 size-full object-cover object-[60%_center] lg:object-[center_57%]"/>}
-        <div className="absolute inset-0 -z-20 bg-[linear-gradient(90deg,rgba(7,23,17,.92),rgba(10,26,20,.59)_40%,rgba(10,26,20,.08)_81%)] max-sm:bg-[linear-gradient(90deg,rgba(7,23,17,.91),rgba(10,26,20,.46)_80%)]"/>
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(9,26,19,.73),transparent_45%)]"/>
-        <div className={`${shell} relative flex flex-col justify-end pb-12 pt-16 sm:pb-15 lg:pb-[72px]`}>
-          <div className="mb-5 flex w-fit items-center gap-2.5 rounded-full border border-white/40 bg-[#142e24]/75 px-3.5 py-2 text-sm font-extrabold tracking-[.135em]"><Icon name="pin" size={15}/> JAWA TIMUR, INDONESIA</div>
-          <h1 id="hero-title" className="font-display text-[clamp(52px,17vw,106px)] leading-[.73] font-extrabold tracking-[-.035em] sm:text-[clamp(106px,12vw,172px)]">SURABAYA<span className="text-flame">.</span></h1>
-          <p className="mt-5 font-display text-[clamp(30px,4.25vw,62px)] leading-[.94] font-bold tracking-[-.008em]">Kota Pahlawan, Kota Cerita.</p>
-          <p className="mt-5 max-w-[435px] text-[15px] leading-[1.75] font-semibold sm:text-base">Dari jejak perjuangan hingga wajah kota hari ini. Kenali Surabaya lewat landmark, arsitektur, dan peta interaktif.</p>
-          <div className="mt-7 flex flex-wrap gap-3 sm:mt-8">
-            <a href="#peta" className="inline-flex min-h-[51px] items-center gap-5 rounded-md bg-flame px-5 text-sm font-extrabold text-[#1d251c] hover:bg-[#ff9a66]">Jelajahi Peta <Icon name="arrow" size={19}/></a>
-            <a href="#landmark" className="inline-flex min-h-[51px] items-center gap-3 rounded-md border border-white/60 bg-[#142e24]/50 px-5 text-sm font-extrabold text-white hover:bg-[#142e24]">Lihat Landmark <Icon name="diagonal" size={17}/></a>
-          </div>
-          <div className="absolute bottom-[74px] right-[72px] hidden items-center gap-3 text-sm font-extrabold tracking-[.16em] lg:flex"><span className="h-px w-8 bg-flame"/> 7.2575° S &nbsp; 112.7521° E</div>
+      <section aria-labelledby="hero-title" className="relative mx-auto max-w-[1680px] pb-9 pt-10 text-center sm:pb-12 sm:pt-12 lg:pt-[52px]">
+        <div className="mx-auto lg:w-[60%]">
+          <p className="flex items-center justify-center gap-2 px-5 text-sm font-extrabold tracking-[.15em] uppercase"><span className="h-px w-5 bg-[#aa4222]"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-[#aa4222]"/></p>
+          <h1 id="hero-title" className="px-2 font-editorial text-[clamp(70px,17vw,148px)] leading-[.92] font-semibold tracking-[-.07em] lg:text-[clamp(122px,11.2vw,180px)]">Surabaya<span className="text-[#b04828]">.</span></h1>
+          <Photo file="surabaya" alt="Ilustrasi panorama Surabaya dengan Tugu Pahlawan dan cakrawala saat senja" priority className="mt-2 h-[clamp(265px,53vw,390px)] lg:h-[clamp(320px,28vw,470px)] lg:rounded-[22px]" imageClass="object-[64%_57%]">
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,#0d2017bf,transparent_54%)]"/>
+            <div className="absolute inset-x-0 bottom-5 flex items-center justify-between gap-3 px-5 text-white sm:px-7">
+              <span className="hidden text-sm font-extrabold tracking-[.1em] sm:inline">07°15′ S &nbsp; 112°45′ E</span>
+              <a href="#galeri" className="mx-auto inline-flex min-h-11 items-center gap-3 rounded-full bg-paper px-4 text-sm font-extrabold text-forest hover:bg-white sm:mx-0">Lihat galeri <Icon name="down" size={16}/></a>
+            </div>
+          </Photo>
+          <p className="mx-auto mt-2 px-4 font-editorial text-[clamp(42px,8vw,75px)] leading-[.9] font-medium tracking-[-.045em] italic lg:text-[clamp(52px,5.7vw,94px)]">Kota Pahlawan, Kota Cerita.</p>
+          <p className="mx-auto mt-4 max-w-[480px] px-5 text-sm leading-relaxed font-semibold text-moss sm:text-base">Dari jalan-jalan Kota Lama hingga perahu di pesisir, lihat Surabaya dari berbagai sudut.</p>
+        </div>
+        <div className="mx-auto mt-7 grid max-w-[650px] grid-cols-4 gap-2 px-4 text-left sm:gap-4 lg:contents">
+          {snapshots.map(photo=><figure key={photo.file} className={`min-w-0 lg:absolute lg:w-[12%] ${photo.position}`}>
+            <Photo file={photo.file} alt={photo.alt} className="aspect-[.9] rounded-md sm:rounded-[12px]" />
+            <figcaption className="hidden pt-2 text-sm leading-tight font-bold text-moss sm:block">{photo.label}</figcaption>
+          </figure>)}
         </div>
       </section>
-      <div className="border-b border-forest/15 bg-[#eef0e4]">
-        <div className={`${shell} flex min-h-[65px] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2`}>
-          <span className="flex items-center gap-2.5 text-sm font-extrabold"><span className="size-2 rounded-full bg-[#c95024]"/> PORTOFOLIO KOTA <span className="hidden text-moss sm:inline">/ &nbsp; SURABAYA</span></span>
-          <a className="inline-flex min-h-11 items-center gap-2.5 text-sm font-extrabold hover:text-[#a23816]" href="#peta">Mulai eksplorasi <Icon name="down" size={16}/></a>
-        </div>
-      </div>
 
-      <section id="peta" aria-labelledby="map-title" className={`${shell} scroll-mt-6 pb-19 pt-14 sm:pt-[74px]`}>
-        <div className="flex flex-wrap items-end justify-between gap-5">
+      <Panorama id="galeri" number="01" file="kota-lama" alt="Ilustrasi jalan pejalan kaki dengan bangunan kolonial dan pohon palem di Kota Lama Surabaya" location="Kota Lama, Surabaya Utara" title="Menyusuri Kota Lama" />
+
+      <section id="peta" aria-labelledby="map-title" className="scroll-mt-6 pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
+        <div className={`${shell} flex flex-wrap items-end justify-between gap-5`}>
           <div>
-            <SectionTag>01 / Peta interaktif</SectionTag>
+            <SectionTag>Atlas Kota / Peta interaktif</SectionTag>
             <h2 id="map-title" className="mt-2 font-display text-[clamp(48px,7vw,90px)] leading-[.93] font-extrabold tracking-[-.025em] uppercase">Jelajahi Surabaya<span className="text-[#c64b20]">.</span></h2>
             <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Pilih titik di peta untuk melihat cerita tempat dan memutar model 3D-nya.</p>
           </div>
           <div>
             <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
-            <button type="button" disabled={loading} onClick={()=>upload.current?.click()} className="inline-flex min-h-11 items-center gap-2.5 rounded-md border border-forest/35 px-4 text-sm font-extrabold hover:bg-[#e7ece0] disabled:cursor-wait"><Icon name="upload" size={17}/> Impor ZIP SHP</button>
+            <button type="button" disabled={loading} onClick={()=>upload.current?.click()} className="inline-flex min-h-11 items-center gap-2.5 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest disabled:cursor-wait"><Icon name="upload" size={17}/> Impor ZIP SHP</button>
           </div>
         </div>
-        {status && <p role="status" className="mt-4 rounded-lg border border-forest/20 bg-[#e9eee3] px-4 py-3 text-sm font-bold">{status}</p>}
-        <div className="mt-6 flex flex-wrap items-center gap-2" aria-label="Filter landmark">
-          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f} className={`min-h-11 rounded-full border px-4 text-sm font-extrabold ${filter===f ? 'border-forest bg-forest text-white' : 'border-forest/20 hover:bg-[#e7ece0]'}`}>{f}</button>)}
+        {status && <div className={shell}><p role="status" className="mt-4 border-l-2 border-forest/40 py-2 pl-3 text-sm font-bold">{status}</p></div>}
+        <div className={`${shell} mt-6 flex flex-wrap items-center gap-x-4 gap-y-1`} aria-label="Filter landmark">
+          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-extrabold ${filter===f ? 'border-[#b04828] text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
           <span className="ml-auto py-2 text-sm font-extrabold text-moss">{visible.length} titik</span>
         </div>
-        <div className="mt-4 grid overflow-hidden rounded-2xl border border-forest/15 bg-[#fffdf7] lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="mt-4 grid border-y border-forest/20 lg:grid-cols-[minmax(0,1fr)_minmax(340px,28vw)]">
           <MapView visible={visible} selected={active?.id ?? ''} onPick={setSelected}/>
-          <aside aria-label="Detail landmark" className="flex flex-col gap-3 border-t border-forest/15 p-4 sm:p-5 lg:border-t-0 lg:border-l">
+          <aside aria-label="Detail landmark" className="flex min-w-0 flex-col gap-3 border-t border-forest/15 px-5 py-5 sm:px-10 lg:border-t-0 lg:border-l lg:px-6 xl:px-8">
             {active && <>
               <p className="flex items-center gap-2 text-sm font-extrabold"><Icon name="cube" size={17}/> PREVIEW 3D</p>
               <Model key={active.id} place={active}/>
@@ -341,23 +358,25 @@ export default function App() {
             </>}
           </aside>
         </div>
-        <details className="mt-4 rounded-lg border border-forest/15 bg-[#eef0e4] px-4">
+        <details className={`${shell} mt-3`}>
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-extrabold">Panduan impor shapefile</summary>
           <p className="pb-4 text-sm leading-relaxed font-semibold text-moss">Unggah ZIP hingga 15 MB berisi file poligon <strong>.shp</strong>, <strong>.dbf</strong>, dan <strong>.prj</strong> dengan nama dasar yang sama. Jika tidak ada .prj, koordinat harus WGS84. Atribut <strong>height</strong> atau <strong>tinggi</strong> dibaca sebagai meter; tanpa tinggi, model memakai jumlah lantai × 3 m atau asumsi 10 m. Berkas diproses di browser dan tidak disimpan setelah halaman dimuat ulang.</p>
         </details>
       </section>
 
-      <section id="landmark" aria-labelledby="landmark-title" className="scroll-mt-0 border-t border-forest/15 bg-[#eef0e4]">
+      <Panorama number="02" file="kenjeran" alt="Ilustrasi perahu kayu di pesisir Kenjeran dengan Jembatan Suramadu di kejauhan saat fajar" location="Kenjeran, Surabaya Timur" title="Pagi di tepi Selat Madura" />
+
+      <section id="landmark" aria-labelledby="landmark-title" className="scroll-mt-0">
         <div className={`${shell} py-15 sm:py-20`}>
-          <SectionTag>02 / Ikon kota</SectionTag>
+          <SectionTag>Galeri / Ikon kota</SectionTag>
           <h2 id="landmark-title" className="mt-2 font-display text-[clamp(48px,7vw,88px)] leading-none font-extrabold tracking-[-.025em] uppercase">Landmark Pilihan<span className="text-[#c64b20]">.</span></h2>
           <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
-            {places.filter(p=>p.image!==undefined).map(p=><a href="#peta" key={p.id} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className="group overflow-hidden rounded-xl border border-forest/15 bg-paper">
-              <DestinationImage place={p}/>
-              <div className="flex items-start justify-between gap-3 p-5">
-                <div><p className="text-sm font-extrabold text-moss">{p.area}</p><h3 className="mt-1 font-display text-[34px] leading-[.95] font-extrabold">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
-                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-forest/25 group-hover:bg-forest group-hover:text-white"><Icon name="diagonal" size={17}/></span>
+          <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
+            {places.filter(p=>p.image!==undefined).map((p,i)=><a href="#peta" key={p.id} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className={`group min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
+              <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'} imageClass="transition-transform duration-500 group-hover:scale-105"/>
+              <div className="flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
+                <div><p className="text-sm font-extrabold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 font-editorial text-4xl leading-[.95] font-bold group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
+                <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
               </div>
             </a>)}
           </div>
@@ -367,7 +386,7 @@ export default function App() {
     <footer className="bg-forest text-paper">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
         <Brand />
-        <p className="text-sm font-semibold text-[#e1e9df]">Portofolio Kota Surabaya · Visual landmark bersifat ilustratif</p>
+        <p className="text-sm font-semibold text-[#e1e9df]">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
