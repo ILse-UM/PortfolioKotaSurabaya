@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
@@ -31,6 +31,8 @@ const snapshots = [
   { file: 'editorial-2', label: 'Mangrove Wonorejo', alt: 'Jalur kayu di tengah hutan mangrove Wonorejo', position: 'left-[6%] top-[57%] xl:left-[7.5%]' },
   { file: 'editorial-3', label: 'Pesisir Kenjeran', alt: 'Perahu nelayan Kenjeran saat matahari terbenam', position: 'right-[5%] top-[63%] xl:right-[6.5%]' },
 ]
+type GalleryPhoto = { file: string; alt: string }
+const PhotoPreviewContext = createContext<(photo: GalleryPhoto) => void>(()=>{})
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
@@ -45,6 +47,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     target: <><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></>,
     menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
+    expand: <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>,
     rotate: <path d="M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6"/>,
   }
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
@@ -237,15 +240,15 @@ function importPlaces(data: unknown): Place[] {
   })
 }
 
-function playPhotoMotion(image: HTMLImageElement | null) {
-  if (!image?.naturalWidth || typeof image.animate !== 'function') return
+function playPhotoMotion(frame: HTMLDivElement | null) {
+  if (!frame || typeof frame.animate !== 'function') return
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (reducedMotion.matches || image.getAnimations().some(animation=>animation.playState==='running')) return
+  if (reducedMotion.matches || frame.getAnimations().some(animation=>animation.playState==='running')) return
 
-  const animation = image.animate([
-    { transform: 'translateY(0) scale(1)', easing: 'ease-in-out' },
-    { transform: 'translateY(-1%) scale(1.045)', offset: .48, easing: 'ease-in-out' },
-    { transform: 'translateY(0) scale(1)' },
+  const animation = frame.animate([
+    { transform: 'translateY(0)', easing: 'ease-in-out' },
+    { transform: 'translateY(-6px)', offset: .48, easing: 'ease-in-out' },
+    { transform: 'translateY(0)' },
   ], { duration: 1450 })
   const onPreferenceChange = () => { if (reducedMotion.matches) animation.cancel() }
   const cleanup = () => reducedMotion.removeEventListener('change', onPreferenceChange)
@@ -254,32 +257,64 @@ function playPhotoMotion(image: HTMLImageElement | null) {
   animation.addEventListener('cancel', cleanup, { once: true })
 }
 
-function Photo({ file, alt, className = '', imageClass = '', priority = false, children }: { file: string; alt: string; className?: string; imageClass?: string; priority?: boolean; children?: ReactNode }) {
+function Photo({ file, alt, className = '', imageClass = '', priority = false, children }: GalleryPhoto & { className?: string; imageClass?: string; priority?: boolean; children?: ReactNode }) {
   const [failed, setFailed] = useState(false)
-  const [loaded, setLoaded] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
-  const image = useRef<HTMLImageElement>(null)
+  const openPreview = useContext(PhotoPreviewContext)
   useEffect(() => {
-    if (!loaded || !frame.current || typeof IntersectionObserver === 'undefined') return
+    if (!frame.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries=>{
       if (!entries.some(entry=>entry.isIntersecting && entry.intersectionRatio >= .32)) return
-      playPhotoMotion(image.current)
+      playPhotoMotion(frame.current)
       observer.disconnect()
     }, { threshold: .32 })
     observer.observe(frame.current)
     return () => observer.disconnect()
-  }, [loaded])
+  }, [])
 
-  return <div ref={frame} onPointerEnter={event=>{if (event.pointerType==='mouse') playPhotoMotion(image.current)}} className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
+  return <div ref={frame} onPointerEnter={event=>{if (event.pointerType==='mouse') playPhotoMotion(frame.current)}} className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
     {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#71836b,#29493b_68%)] text-paper"><Icon name="pin" size={30}/></div> :
-      <img ref={image} src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
+      <img src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
+    <button type="button" aria-haspopup="dialog" aria-label={`Lihat foto layar penuh: ${alt}`} onClick={event=>{
+      event.currentTarget.focus({ preventScroll: true })
+      openPreview({ file, alt })
+    }} className="group/preview absolute inset-0 z-10 cursor-zoom-in focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset">
+      <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-[#101e18]/85 text-white group-hover/preview:bg-[#101e18] sm:right-3 sm:top-3 sm:size-9"><Icon name="expand" size={16}/></span>
+    </button>
     {children}
   </div>
 }
 
+function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const modal = dialog.current
+    if (!photo || !modal) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    setFailed(false)
+    if (!modal.open) modal.showModal()
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [photo])
+
+  return <dialog ref={dialog} aria-labelledby="photo-preview-title" onClose={onClose} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-[#101712] text-paper backdrop:bg-[#101712]">
+    <div className="flex h-full flex-col">
+      <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 px-3 py-2 sm:px-6">
+        <h2 id="photo-preview-title" className="text-sm font-bold">{photo?.alt ?? 'Pratinjau foto'}</h2>
+        <button type="button" autoFocus aria-label="Tutup pratinjau foto" onClick={()=>dialog.current?.close()} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/45 hover:bg-white/15"><Icon name="close"/></button>
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-2 sm:p-4" onClick={event=>{if(event.target===event.currentTarget) dialog.current?.close()}}>
+        {photo && (failed ? <p role="status" className="p-4 text-center font-bold">Foto tidak dapat ditampilkan.</p> : <img src={`/images/${photo.file}.webp`} alt={photo.alt} onError={()=>setFailed(true)} className="max-h-full max-w-full object-contain"/>)}
+      </div>
+    </div>
+  </dialog>
+}
+
 function Panorama({ id, file, alt, location, number, title }: { id?: string; file: string; alt: string; location: string; number: string; title: string }) {
   return <figure id={id} tabIndex={id ? -1 : undefined}>
-    <Photo file={file} alt={alt} className="h-[clamp(330px,52vw,700px)]" />
+    <Photo file={file} alt={alt} className="aspect-video w-full" />
     <figcaption className={`${shell} flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-forest/20 py-4 sm:py-5`}>
       <p className="font-editorial text-[clamp(28px,3.8vw,48px)] leading-none font-semibold">{title}</p>
       <p className="py-1 text-sm font-extrabold tracking-[.09em] uppercase"><span className="mr-2 text-[#a83818]">/ {number}</span>{location}</p>
@@ -351,6 +386,7 @@ export default function App() {
   const [imported,setImported] = useState<Place[]>([])
   const [status,setStatus] = useState('')
   const [loading,setLoading] = useState(false)
+  const [preview, setPreview] = useState<GalleryPhoto | null>(null)
   const upload = useRef<HTMLInputElement>(null)
   const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
@@ -377,7 +413,7 @@ export default function App() {
     }
   }
 
-  return <div id="beranda" tabIndex={-1}>
+  return <PhotoPreviewContext.Provider value={setPreview}><div id="beranda" tabIndex={-1}>
     <TopBar />
 
     <main>
@@ -387,9 +423,9 @@ export default function App() {
           <h1 id="hero-title" className="px-2 font-editorial text-[clamp(70px,17vw,148px)] leading-[.92] font-semibold tracking-[-.07em] lg:text-[clamp(122px,11.2vw,180px)]">Surabaya<span className="text-[#b04828]">.</span></h1>
           <Photo file="surabaya" alt="Ilustrasi panorama Surabaya dengan Tugu Pahlawan dan cakrawala saat senja" priority className="mt-2 h-[clamp(265px,53vw,390px)] lg:h-[clamp(320px,28vw,470px)] lg:rounded-[22px]" imageClass="object-[64%_57%]">
             <div className="absolute inset-0 bg-[linear-gradient(0deg,#0d2017bf,transparent_54%)]"/>
-            <div className="absolute inset-x-0 bottom-5 flex items-center justify-between gap-3 px-5 text-white sm:px-7">
+            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-center justify-between gap-3 px-5 text-white sm:px-7">
               <span className="hidden text-sm font-extrabold tracking-[.1em] sm:inline">07°15′ S &nbsp; 112°45′ E</span>
-              <a href="#galeri" className="mx-auto inline-flex min-h-11 items-center gap-3 rounded-full bg-paper px-4 text-sm font-extrabold text-forest hover:bg-white sm:mx-0">Lihat galeri <Icon name="down" size={16}/></a>
+              <a href="#galeri" className="pointer-events-auto mx-auto inline-flex min-h-11 items-center gap-3 rounded-full bg-paper px-4 text-sm font-extrabold text-forest hover:bg-white sm:mx-0">Lihat galeri <Icon name="down" size={16}/></a>
             </div>
           </Photo>
           <p className="mx-auto mt-2 px-4 font-editorial text-[clamp(42px,8vw,75px)] leading-[.9] font-medium tracking-[-.045em] italic lg:text-[clamp(52px,5.7vw,94px)]">Kota Pahlawan, Kota Cerita.</p>
@@ -453,13 +489,13 @@ export default function App() {
             <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
           </div>
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
-            {places.filter(p=>p.image!==undefined).map((p,i)=><a href="#peta" key={p.id} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className={`group min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
+            {places.filter(p=>p.image!==undefined).map((p,i)=><article key={p.id} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
               <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
-              <div className="flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
+              <a href="#peta" aria-label={`${p.name}, lihat di peta`} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className="group flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
                 <div><p className="text-sm font-extrabold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 font-editorial text-4xl leading-[.95] font-bold group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
                 <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
-              </div>
-            </a>)}
+              </a>
+            </article>)}
           </div>
         </div>
       </section>
@@ -471,5 +507,6 @@ export default function App() {
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
-  </div>
+    <PhotoPreview photo={preview} onClose={()=>setPreview(null)} />
+  </div></PhotoPreviewContext.Provider>
 }
