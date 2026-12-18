@@ -237,11 +237,42 @@ function importPlaces(data: unknown): Place[] {
   })
 }
 
+function playPhotoMotion(image: HTMLImageElement | null) {
+  if (!image?.naturalWidth || typeof image.animate !== 'function') return
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (reducedMotion.matches || image.getAnimations().some(animation=>animation.playState==='running')) return
+
+  const animation = image.animate([
+    { transform: 'translateY(0) scale(1)', easing: 'ease-in-out' },
+    { transform: 'translateY(-1%) scale(1.045)', offset: .48, easing: 'ease-in-out' },
+    { transform: 'translateY(0) scale(1)' },
+  ], { duration: 1450 })
+  const onPreferenceChange = () => { if (reducedMotion.matches) animation.cancel() }
+  const cleanup = () => reducedMotion.removeEventListener('change', onPreferenceChange)
+  reducedMotion.addEventListener('change', onPreferenceChange)
+  animation.addEventListener('finish', cleanup, { once: true })
+  animation.addEventListener('cancel', cleanup, { once: true })
+}
+
 function Photo({ file, alt, className = '', imageClass = '', priority = false, children }: { file: string; alt: string; className?: string; imageClass?: string; priority?: boolean; children?: ReactNode }) {
   const [failed, setFailed] = useState(false)
-  return <div className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
+  const [loaded, setLoaded] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
+  const image = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    if (!loaded || !frame.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries=>{
+      if (!entries.some(entry=>entry.isIntersecting && entry.intersectionRatio >= .32)) return
+      playPhotoMotion(image.current)
+      observer.disconnect()
+    }, { threshold: .32 })
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [loaded])
+
+  return <div ref={frame} onPointerEnter={event=>{if (event.pointerType==='mouse') playPhotoMotion(image.current)}} className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
     {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#71836b,#29493b_68%)] text-paper"><Icon name="pin" size={30}/></div> :
-      <img src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
+      <img ref={image} src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onLoad={()=>setLoaded(true)} onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
     {children}
   </div>
 }
@@ -423,7 +454,7 @@ export default function App() {
           </div>
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
             {places.filter(p=>p.image!==undefined).map((p,i)=><a href="#peta" key={p.id} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className={`group min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
-              <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'} imageClass="transition-transform duration-500 group-hover:scale-105"/>
+              <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
               <div className="flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
                 <div><p className="text-sm font-extrabold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 font-editorial text-4xl leading-[.95] font-bold group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
                 <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
