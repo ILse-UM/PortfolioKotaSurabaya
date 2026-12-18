@@ -410,7 +410,7 @@ function VideoStage() {
     else element.pause()
   }
 
-  return <section id="hero-video" aria-labelledby="hero-title" className="relative isolate -mr-11 grid min-h-[max(100svh,330px)] grid-rows-[1fr_auto] overflow-hidden bg-forest text-paper sm:-mr-14">
+  return <section id="hero-video" aria-labelledby="hero-title" className="relative isolate grid min-h-[max(100svh,330px)] grid-rows-[1fr_auto] overflow-hidden bg-forest text-paper">
     <input ref={input} type="file" hidden accept="video/*,.mp4,.webm,.mov,.m4v" onChange={event=>{
       choose(event.currentTarget.files?.[0])
       event.currentTarget.value = ''
@@ -519,11 +519,11 @@ function SectionRail() {
     }
   }, [])
 
-  return <nav aria-label="Navigasi bagian" className="fixed right-0 top-1/2 z-30 -translate-y-1/2 sm:right-2">
-    <ul className={`grid rounded-full ${overVideo ? 'bg-black/65 text-white' : 'text-forest'}`}>
+  return <nav aria-label="Navigasi bagian" className="fixed right-1 top-1/2 z-30 -translate-y-1/2 sm:right-3">
+    <ul className={`grid ${overVideo ? 'text-white' : 'text-forest'}`}>
       {sectionLinks.map(({id,label})=><li key={id}>
         <a href={`#${id}`} aria-label={label} aria-current={id===active ? 'location' : undefined} className="group relative flex size-11 items-center justify-end rounded px-2.5 focus-visible:outline-offset-[-3px]">
-          <span aria-hidden="true" className={`h-0.5 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-200 ${id===active ? 'w-7 bg-current' : 'w-3.5 bg-current/65 group-hover:w-5 group-hover:bg-current group-focus-visible:w-5'}`}/>
+          <span aria-hidden="true" className={`h-0.5 rounded-full bg-current motion-safe:transition-[width] motion-safe:duration-200 ${overVideo ? 'shadow-[0_0_0_1px_#222a]' : 'shadow-[0_0_0_1px_#fff]' } ${id===active ? 'w-7' : 'w-3.5 group-hover:w-5 group-focus-visible:w-5'}`}/>
           <span aria-hidden="true" className="pointer-events-none absolute right-full mr-1 whitespace-nowrap rounded bg-forest px-3 py-1.5 text-sm font-semibold text-paper opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
         </a>
       </li>)}
@@ -577,7 +577,7 @@ export default function App() {
   return <PhotoPreviewContext.Provider value={setPreview}><div id="beranda" tabIndex={-1}>
     <SectionRail />
 
-    <main className="pr-11 sm:pr-14">
+    <main>
       <VideoStage />
 
       <PhotoGallery />
@@ -639,7 +639,7 @@ export default function App() {
         </div>
       </section>
     </main>
-    <footer className="border-t border-forest/20 bg-paper pr-11 text-forest sm:pr-14">
+    <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
         <Brand />
         <p className="text-sm font-medium text-moss">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
