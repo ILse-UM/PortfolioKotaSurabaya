@@ -460,11 +460,11 @@ function PhotoGallery() {
       </div>
       <p className="text-sm leading-relaxed font-medium text-moss"><span className="hidden lg:inline">Sorot untuk melebarkan panel. </span>Pilih foto untuk melihatnya dalam layar penuh.</p>
     </div>
-    <div onPointerLeave={()=>setHovered(null)} className="grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:h-[clamp(320px,36vw,500px)]">
+    <div onPointerLeave={()=>setHovered(null)} className="isolate grid grid-cols-2 lg:flex lg:h-[clamp(320px,36vw,500px)]">
       {photoStrip.map((photo,i)=>{
         const isExpanded = i===expanded
-        return <figure key={photo.file} onPointerEnter={event=>{if(event.pointerType==='mouse') setHovered(i)}} onFocus={()=>setFocused(i)} onBlur={()=>setFocused(null)} className={`min-w-0 lg:basis-0 motion-safe:lg:transition-[flex-grow] motion-safe:lg:duration-500 motion-safe:lg:ease-out ${isExpanded ? 'lg:grow-[4.8]' : 'lg:grow'} ${photo.wide ? 'col-span-2' : ''}`}>
-          <Photo file={photo.file} alt={photo.alt} motionDelay={'delay' in photo ? photo.delay : undefined} className={`rounded-lg lg:h-full lg:aspect-auto ${photo.wide ? 'aspect-video' : 'aspect-[1.15]'}`}>
+        return <figure key={photo.file} onPointerEnter={event=>{if(event.pointerType==='mouse') setHovered(i)}} onFocus={()=>setFocused(i)} onBlur={()=>setFocused(null)} className={`relative min-w-0 lg:basis-0 motion-safe:lg:transition-[flex-grow] motion-safe:lg:duration-500 motion-safe:lg:ease-out ${isExpanded ? 'lg:z-10 lg:grow-[4.8]' : 'lg:grow'} ${photo.wide ? 'col-span-2' : ''} ${i>0 ? '-mt-0.5 lg:mt-0 lg:-ml-1' : ''} ${i>1 && i%2===1 ? '-ml-0.5' : ''}`}>
+          <Photo file={photo.file} alt={photo.alt} motionDelay={'delay' in photo ? photo.delay : undefined} className={`rounded-[3px] shadow-[0_0_1px_rgba(0,0,0,.22),-2px_0_5px_rgba(0,0,0,.17),0_-1px_4px_rgba(0,0,0,.12)] lg:h-full lg:aspect-auto ${photo.wide ? 'aspect-video' : 'aspect-[1.15]'}`}>
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-paper">
               <span className="text-xs font-bold tracking-widest tabular-nums">{String(i+1).padStart(2,'0')}</span>
               <span className={`mt-1 block text-sm leading-tight font-semibold ${isExpanded ? '' : 'lg:hidden'}`}>{photo.label}</span>
