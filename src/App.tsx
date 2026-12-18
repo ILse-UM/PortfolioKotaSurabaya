@@ -55,8 +55,8 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 
 function Brand() {
   return <a href="#beranda" aria-label="Surabaya, beranda" className="inline-flex min-h-11 shrink-0 items-center gap-2.5">
-    <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42" fill="none"><rect width="42" height="42" rx="9" fill="currentColor"/><path d="M10 29h22M13 26h16M17 26l2-13 2-5 2 5 2 13M8 34c3-2 5-2 8 0s5 2 8 0 5-2 10 0" stroke="#f8f7ef" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="12" r="2" fill="#fa783e"/></svg>
-    <span className="flex flex-col"><span className="font-display text-[26px] leading-[.84] font-extrabold tracking-[.035em]">SURABAYA<span className="text-[#c64b20]">.</span></span><span className="mt-1 text-[12px] leading-none font-extrabold tracking-[.16em]">CITY PORTFOLIO</span></span>
+    <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42" fill="none"><rect width="42" height="42" rx="9" fill="currentColor"/><path d="M10 29h22M13 26h16M17 26l2-13 2-5 2 5 2 13M8 34c3-2 5-2 8 0s5 2 8 0 5-2 10 0" stroke="var(--color-paper)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="12" r="2" fill="var(--color-paper)"/></svg>
+    <span className="flex flex-col"><span className="text-[22px] leading-none font-extrabold tracking-[-.055em]">surabaya.</span><span className="mt-1 text-xs leading-none font-semibold tracking-wider">CITY PORTFOLIO</span></span>
   </a>
 }
 
@@ -81,18 +81,18 @@ function Model({ place, angle }: { place: Place; angle: number }) {
         const b = ring[(j+1)%ring.length]
         const [ax,ay]=rotate(a), [bx,by]=rotate(b)
         const d = v.tip ? [project(a,v.base),project(b,v.base),project(v.tip,v.height)] : [project(a,v.base),project(b,v.base),project(b,v.height),project(a,v.height)]
-        return { path: path(d), depth: (ay+by)/2+i*.001, color: bx > ax ? '#659584' : '#3c6656' }
+        return { path: path(d), depth: (ay+by)/2+i*.001, color: bx > ax ? '#8b8b89' : '#575755' }
       }))
       return [{ height:v.height, base:v.base, sides, top: v.tip ? '' : top }]
     }).sort((a,b)=>a.base-b.base)
     return faces
   }, [angle,place])
-  return <div className="relative min-h-[300px] flex-1 overflow-hidden bg-[#e6eee3] bg-[radial-gradient(circle,#95ad9b_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
+  return <div className="relative min-h-[300px] flex-1 overflow-hidden bg-[#eeeeec] bg-[radial-gradient(circle,#b7b7b3_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
       <svg viewBox="0 0 300 214" className="absolute inset-0 size-full" role="img" aria-label={`Pratinjau tiga dimensi ${place.name}`}>
-        <path d="m33 141 117-52 117 52-117 52Z" fill="#d1e0d0" stroke="#a5bbab"/><path d="M91 115l117 52m0-52L91 167M62 128l117 52M238 128l-117 52M121 102l117 52m-59-52L62 154" stroke="#b2c8b7"/>
-        {geometry.map((item,i) => <g key={i} stroke="#25473a" strokeWidth=".65" strokeLinejoin="round">
+        <path d="m33 141 117-52 117 52-117 52Z" fill="#ddddd9" stroke="#ababaa"/><path d="M91 115l117 52m0-52L91 167M62 128l117 52M238 128l-117 52M121 102l117 52m-59-52L62 154" stroke="#bfbfbc"/>
+        {geometry.map((item,i) => <g key={i} stroke="#383837" strokeWidth=".65" strokeLinejoin="round">
           {item.sides.sort((a,b)=>a.depth-b.depth).map((f,j)=><path key={j} d={f.path} fill={f.color}/>)}
-          {item.top && <path d={item.top} fill="#a5c6a9" fillRule="evenodd"/>}
+          {item.top && <path d={item.top} fill="#c9c9c5" fillRule="evenodd"/>}
         </g>)}
       </svg>
   </div>
@@ -106,7 +106,7 @@ function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angl
   }} className="absolute inset-x-3 bottom-9 z-10 max-w-[360px] rounded-xl border border-forest/20 bg-paper p-4 text-forest shadow-lg sm:left-5 sm:right-auto sm:w-[360px]">
     <button ref={closeButton} type="button" onClick={onClose} aria-label="Tutup detail landmark" className="absolute right-2 top-2 grid size-11 place-items-center rounded-full hover:bg-forest/10"><Icon name="close"/></button>
     <p className="flex items-center gap-2 pr-10 text-xs font-extrabold tracking-wider uppercase"><span className="size-2 shrink-0 rounded-full" style={{background:markerColors[place.category]}}/>{place.category} / {place.area}</p>
-    <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 font-display text-3xl leading-none font-extrabold">{place.name}</h3>
+    <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 text-2xl leading-tight font-bold tracking-tight">{place.name}</h3>
     <p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{place.description}</p>
     <p className="mt-2 text-xs font-extrabold tracking-wider uppercase">{place.imported ? 'Model shapefile' : 'Model ilustratif'}</p>
     <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
@@ -250,7 +250,7 @@ function importPlaces(data: unknown): Place[] {
   })
 }
 
-function playPhotoMotion(frame: HTMLDivElement | null) {
+function playPhotoMotion(frame: HTMLDivElement | null, delay: number) {
   if (!frame || typeof frame.animate !== 'function') return
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   if (reducedMotion.matches || frame.getAnimations().some(animation=>animation.playState==='running')) return
@@ -259,7 +259,7 @@ function playPhotoMotion(frame: HTMLDivElement | null) {
     { transform: 'translateY(0)', easing: 'ease-in-out' },
     { transform: 'translateY(-6px)', offset: .48, easing: 'ease-in-out' },
     { transform: 'translateY(0)' },
-  ], { duration: 1450 })
+  ], { duration: 1450, delay })
   const onPreferenceChange = () => { if (reducedMotion.matches) animation.cancel() }
   const cleanup = () => reducedMotion.removeEventListener('change', onPreferenceChange)
   reducedMotion.addEventListener('change', onPreferenceChange)
@@ -267,29 +267,29 @@ function playPhotoMotion(frame: HTMLDivElement | null) {
   animation.addEventListener('cancel', cleanup, { once: true })
 }
 
-function Photo({ file, alt, className = '', imageClass = '', priority = false, children }: GalleryPhoto & { className?: string; imageClass?: string; priority?: boolean; children?: ReactNode }) {
+function Photo({ file, alt, className = '', imageClass = '', priority = false, motionDelay, children }: GalleryPhoto & { className?: string; imageClass?: string; priority?: boolean; motionDelay?: number; children?: ReactNode }) {
   const [failed, setFailed] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const openPreview = useContext(PhotoPreviewContext)
   useEffect(() => {
-    if (!frame.current || typeof IntersectionObserver === 'undefined') return
+    if (motionDelay === undefined || !frame.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries=>{
       if (!entries.some(entry=>entry.isIntersecting && entry.intersectionRatio >= .32)) return
-      playPhotoMotion(frame.current)
+      playPhotoMotion(frame.current, motionDelay)
       observer.disconnect()
     }, { threshold: .32 })
     observer.observe(frame.current)
     return () => observer.disconnect()
-  }, [])
+  }, [motionDelay])
 
-  return <div ref={frame} onPointerEnter={event=>{if (event.pointerType==='mouse') playPhotoMotion(frame.current)}} className={`relative isolate overflow-hidden bg-[#29493b] ${className}`}>
-    {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#71836b,#29493b_68%)] text-paper"><Icon name="pin" size={30}/></div> :
+  return <div ref={frame} className={`relative isolate overflow-hidden bg-forest ${className}`}>
+    {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#626262,#222_68%)] text-paper"><Icon name="pin" size={30}/></div> :
       <img src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
     <button type="button" aria-haspopup="dialog" aria-label={`Lihat foto layar penuh: ${alt}`} onClick={event=>{
       event.currentTarget.focus({ preventScroll: true })
       openPreview({ file, alt })
     }} className="group/preview absolute inset-0 z-10 cursor-zoom-in focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset">
-      <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-[#101e18]/85 text-white group-hover/preview:bg-[#101e18] sm:right-3 sm:top-3 sm:size-9"><Icon name="expand" size={16}/></span>
+      <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-forest/85 text-white group-hover/preview:bg-forest sm:right-3 sm:top-3 sm:size-9"><Icon name="expand" size={16}/></span>
     </button>
     {children}
   </div>
@@ -309,7 +309,7 @@ function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose:
     return () => { document.body.style.overflow = previousOverflow }
   }, [photo])
 
-  return <dialog ref={dialog} aria-labelledby="photo-preview-title" onClose={onClose} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-[#101712] text-paper backdrop:bg-[#101712]">
+  return <dialog ref={dialog} aria-labelledby="photo-preview-title" onClose={onClose} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-forest text-paper backdrop:bg-forest">
     <div className="flex h-full flex-col">
       <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 px-3 py-2 sm:px-6">
         <h2 id="photo-preview-title" className="text-sm font-bold">{photo?.alt ?? 'Pratinjau foto'}</h2>
@@ -326,8 +326,8 @@ function Panorama({ id, file, alt, location, number, title }: { id?: string; fil
   return <figure id={id} tabIndex={id ? -1 : undefined}>
     <Photo file={file} alt={alt} className="aspect-video w-full" />
     <figcaption className={`${shell} flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-forest/20 py-4 sm:py-5`}>
-      <p className="font-editorial text-[clamp(28px,3.8vw,48px)] leading-none font-semibold">{title}</p>
-      <p className="py-1 text-sm font-extrabold tracking-[.09em] uppercase"><span className="mr-2 text-[#a83818]">/ {number}</span>{location}</p>
+      <p className="text-[clamp(24px,3vw,42px)] leading-tight font-semibold tracking-tight">{title}</p>
+      <p className="py-1 text-sm font-semibold tracking-[.09em] uppercase"><span className="mr-2 text-moss">/ {number}</span>{location}</p>
     </figcaption>
   </figure>
 }
@@ -379,10 +379,10 @@ function TopBar() {
       setMenu(false)
       menuButton.current?.focus()
     }
-  }} className={`sticky top-0 z-50 motion-safe:transition-[translate,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-out ${overContent || menu ? 'bg-paper/85 shadow-[0_1px_0_rgba(20,46,36,.12)] backdrop-blur-md' : 'bg-transparent'} ${hidden && !menu ? 'pointer-events-none -translate-y-[calc(100%+2px)] has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0' : 'translate-y-0'}`}>
+  }} className={`sticky top-0 z-50 motion-safe:transition-[translate,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-out ${overContent || menu ? 'bg-paper/90 shadow-[0_1px_0_rgba(34,34,34,.12)] backdrop-blur-md' : 'bg-transparent'} ${hidden && !menu ? 'pointer-events-none -translate-y-[calc(100%+2px)] has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0' : 'translate-y-0'}`}>
     <div className={`${shell} flex min-h-[var(--top-bar-height)] items-center justify-between gap-5`}>
       <Brand />
-      <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href])=><a key={href} href={href} className="inline-flex min-h-11 items-center text-sm font-extrabold hover:text-[#ab3b16]">{label}</a>)}</nav>
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href])=><a key={href} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline">{label}</a>)}</nav>
       <a href="#peta" className="hidden min-h-11 items-center gap-2 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest md:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
       <button ref={menuButton} aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center md:hidden"><Icon name={menu?'close':'menu'}/></button>
     </div>
@@ -439,21 +439,21 @@ export default function App() {
     <main>
       <section aria-labelledby="hero-title" className="relative mx-auto max-w-[1680px] pb-9 pt-10 text-center sm:pb-12 sm:pt-12 lg:pt-[52px]">
         <div className="mx-auto lg:w-[60%]">
-          <p className="flex items-center justify-center gap-2 px-5 text-sm font-extrabold tracking-[.15em] uppercase"><span className="h-px w-5 bg-[#aa4222]"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-[#aa4222]"/></p>
-          <h1 id="hero-title" className="px-2 font-editorial text-[clamp(70px,17vw,148px)] leading-[.92] font-semibold tracking-[-.07em] lg:text-[clamp(122px,11.2vw,180px)]">Surabaya<span className="text-[#b04828]">.</span></h1>
-          <Photo file="surabaya" alt="Ilustrasi panorama Surabaya dengan Tugu Pahlawan dan cakrawala saat senja" priority className="mt-2 h-[clamp(265px,53vw,390px)] lg:h-[clamp(320px,28vw,470px)] lg:rounded-[22px]" imageClass="object-[64%_57%]">
-            <div className="absolute inset-0 bg-[linear-gradient(0deg,#0d2017bf,transparent_54%)]"/>
+          <p className="flex items-center justify-center gap-2 px-5 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-5 bg-flame"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-flame"/></p>
+          <h1 id="hero-title" className="mt-3 px-2 text-[clamp(53px,15.5vw,134px)] leading-[.93] font-extrabold tracking-[-.085em] lg:text-[clamp(108px,10.6vw,168px)]">Surabaya.</h1>
+          <Photo file="surabaya" alt="Ilustrasi panorama Surabaya dengan Tugu Pahlawan dan cakrawala saat senja" priority motionDelay={180} className="mt-5 h-[clamp(265px,53vw,390px)] lg:h-[clamp(320px,28vw,470px)] lg:rounded-[16px]" imageClass="object-[64%_57%]">
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,#121212bf,transparent_54%)]"/>
             <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-center justify-between gap-3 px-5 text-white sm:px-7">
               <span className="hidden text-sm font-extrabold tracking-[.1em] sm:inline">07°15′ S &nbsp; 112°45′ E</span>
               <a href="#galeri" className="pointer-events-auto mx-auto inline-flex min-h-11 items-center gap-3 rounded-full bg-paper px-4 text-sm font-extrabold text-forest hover:bg-white sm:mx-0">Lihat galeri <Icon name="down" size={16}/></a>
             </div>
           </Photo>
-          <p className="mx-auto mt-2 px-4 font-editorial text-[clamp(42px,8vw,75px)] leading-[.9] font-medium tracking-[-.045em] italic lg:text-[clamp(52px,5.7vw,94px)]">Kota Pahlawan, Kota Cerita.</p>
+          <p className="mx-auto mt-5 px-4 text-[clamp(28px,5vw,59px)] leading-tight font-semibold tracking-[-.055em]">Kota Pahlawan, Kota Cerita.</p>
           <p className="mx-auto mt-4 max-w-[480px] px-5 text-sm leading-relaxed font-semibold text-moss sm:text-base">Dari jalan-jalan Kota Lama hingga perahu di pesisir, lihat Surabaya dari berbagai sudut.</p>
         </div>
         <div className="mx-auto mt-7 grid max-w-[650px] grid-cols-4 gap-2 px-4 text-left sm:gap-4 lg:contents">
-          {snapshots.map(photo=><figure key={photo.file} className={`min-w-0 lg:absolute lg:w-[12%] ${photo.position}`}>
-            <Photo file={photo.file} alt={photo.alt} className="aspect-[.9] rounded-md sm:rounded-[12px]" />
+          {snapshots.map((photo,i)=><figure key={photo.file} className={`min-w-0 lg:absolute lg:w-[12%] ${photo.position}`}>
+            <Photo file={photo.file} alt={photo.alt} motionDelay={300+i*100} className="aspect-[.9] rounded-md sm:rounded-[12px]" />
             <figcaption className="hidden pt-2 text-sm leading-tight font-bold text-moss sm:block">{photo.label}</figcaption>
           </figure>)}
         </div>
@@ -465,7 +465,7 @@ export default function App() {
         <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
           <div>
             <SectionTag>Atlas Kota / Peta interaktif</SectionTag>
-            <h2 id="map-title" className="mt-2 font-display text-[clamp(48px,7vw,90px)] leading-[.93] font-extrabold tracking-[-.025em] uppercase">Jelajahi Surabaya<span className="text-[#c64b20]">.</span></h2>
+            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Jelajahi Surabaya.</h2>
             <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Klik titik di peta untuk membuka detail tempat dan memutar model 3D-nya.</p>
           </div>
           <div>
@@ -475,7 +475,7 @@ export default function App() {
         </div>
         {status && <div className={shell}><p role="status" className="mt-4 border-l-2 border-forest/40 py-2 pl-3 text-sm font-bold">{status}</p></div>}
         <div className={`${shell} mt-6 flex flex-wrap items-center gap-x-4 gap-y-1`} aria-label="Filter landmark">
-          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-extrabold ${filter===f ? 'border-[#b04828] text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
+          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-bold ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
           <span className="ml-auto py-2 text-sm font-extrabold text-moss">{visible.length} titik</span>
         </div>
         <div className="mt-4 grid border-y border-forest/20 lg:grid-cols-[minmax(0,1fr)_minmax(340px,28vw)]">
@@ -506,14 +506,14 @@ export default function App() {
         <div className={`${shell} py-15 sm:py-20`}>
           <div id="landmark" tabIndex={-1} className="scroll-mt-4">
             <SectionTag>Galeri / Ikon kota</SectionTag>
-            <h2 id="landmark-title" className="mt-2 font-display text-[clamp(48px,7vw,88px)] leading-none font-extrabold tracking-[-.025em] uppercase">Landmark Pilihan<span className="text-[#c64b20]">.</span></h2>
+            <h2 id="landmark-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">Landmark Pilihan.</h2>
             <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
           </div>
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
             {places.filter(p=>p.image!==undefined).map((p,i)=><article key={p.id} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
               <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
               <a href="#peta" aria-label={`${p.name}, lihat di peta`} onClick={()=>{setFilter('Semua');selectLandmark(p.id)}} className="group flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
-                <div><p className="text-sm font-extrabold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 font-editorial text-4xl leading-[.95] font-bold group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
+                <div><p className="text-sm font-semibold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 text-[clamp(23px,2.5vw,34px)] leading-tight font-bold tracking-tight group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-medium text-moss">{p.description}</p></div>
                 <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
               </a>
             </article>)}
@@ -521,10 +521,10 @@ export default function App() {
         </div>
       </section>
     </main>
-    <footer className="bg-forest text-paper">
+    <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
         <Brand />
-        <p className="text-sm font-semibold text-[#e1e9df]">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
+        <p className="text-sm font-medium text-moss">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
