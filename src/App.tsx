@@ -80,7 +80,6 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     plus: <path d="M12 5v14M5 12h14"/>,
     minus: <path d="M5 12h14"/>,
     target: <><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></>,
-    menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
     expand: <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>,
     rotate: <path d="M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6"/>,
@@ -423,62 +422,55 @@ function PhotoGallery() {
   </section>
 }
 
-function TopBar() {
-  const [menu,setMenu] = useState(false)
-  const [overContent,setOverContent] = useState(false)
-  const [hidden,setHidden] = useState(false)
-  const menuButton = useRef<HTMLButtonElement>(null)
-  const nav = [['Beranda','#beranda'], ['Galeri','#galeri'], ['Peta Interaktif','#peta'], ['Landmark','#landmark']]
+const sectionLinks = [
+  { id: 'beranda', label: 'Beranda' },
+  { id: 'galeri', label: 'Galeri' },
+  { id: 'peta', label: 'Peta Interaktif' },
+  { id: 'landmark', label: 'Landmark' },
+] as const
+
+function SectionRail() {
+  const [active, setActive] = useState<(typeof sectionLinks)[number]['id']>('beranda')
 
   useEffect(() => {
-    let previous = Math.max(0, window.scrollY)
-    let direction = 0
-    let travel = 0
     let frame: number | null = null
-    setOverContent(previous > 16)
-
+    const targets = sectionLinks.map(({id})=>({id, element:document.getElementById(id)}))
     function update() {
       frame = null
-      const current = Math.max(0, window.scrollY)
-      const delta = current - previous
-      previous = current
-      setOverContent(current > 16)
-      if (current <= 16) {
-        setHidden(false)
-        travel = 0
-        direction = 0
-      } else if (delta) {
-        const next = Math.sign(delta)
-        travel = next === direction ? travel + Math.abs(delta) : Math.abs(delta)
-        direction = next
-        if (next < 0 && travel >= 10) setHidden(false)
-        if (next > 0 && current > 75 && travel >= 14) setHidden(true)
+      const readingLine = Math.min(240, window.innerHeight * .32)
+      let current: (typeof sectionLinks)[number]['id'] = 'beranda'
+      for (const {id,element} of targets) {
+        if (element && element.getBoundingClientRect().top <= readingLine) current = id
       }
+      const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
+      setActive(atBottom ? 'landmark' : current)
     }
     function queueUpdate() {
       if (frame === null) frame = window.requestAnimationFrame(update)
     }
     window.addEventListener('scroll', queueUpdate, { passive: true })
+    window.addEventListener('resize', queueUpdate)
+    const layoutObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(queueUpdate)
+    layoutObserver?.observe(document.body)
+    update()
     return () => {
       window.removeEventListener('scroll', queueUpdate)
+      window.removeEventListener('resize', queueUpdate)
+      layoutObserver?.disconnect()
       if (frame !== null) window.cancelAnimationFrame(frame)
     }
   }, [])
 
-  return <header onKeyDown={event=>{
-    if (event.key==='Escape' && menu) {
-      setMenu(false)
-      menuButton.current?.focus()
-    }
-  }} className={`sticky top-0 z-50 motion-safe:transition-[translate,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-out ${overContent || menu ? 'bg-paper/90 shadow-[0_1px_0_rgba(34,34,34,.12)] backdrop-blur-md' : 'bg-transparent'} ${hidden && !menu ? 'pointer-events-none -translate-y-[calc(100%+2px)] has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0' : 'translate-y-0'}`}>
-    <div className={`${shell} flex min-h-[var(--top-bar-height)] items-center justify-between gap-5`}>
-      <Brand />
-      <nav aria-label="Navigasi utama" className="hidden items-center gap-5 md:flex lg:gap-9">{nav.map(([label,href])=><a key={href} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline">{label}</a>)}</nav>
-      <a href="#peta" className="hidden min-h-11 items-center gap-2 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest md:inline-flex">Jelajahi Kota <Icon name="diagonal" size={17}/></a>
-      <button ref={menuButton} aria-expanded={menu} aria-controls="nav-mobile" aria-label={menu?'Tutup menu':'Buka menu'} onClick={()=>setMenu(!menu)} className="grid size-11 place-items-center md:hidden"><Icon name={menu?'close':'menu'}/></button>
-    </div>
-    <nav id="nav-mobile" aria-label="Navigasi seluler" className={`${shell} absolute inset-x-0 top-full border-b border-forest/15 bg-paper/95 py-3 shadow-md backdrop-blur-md ${menu ? 'grid md:hidden' : 'hidden'}`}>{nav.map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)} className="flex min-h-11 items-center font-extrabold">{label}</a>)}</nav>
-  </header>
+  return <nav aria-label="Navigasi bagian" className="fixed right-0 top-1/2 z-30 -translate-y-1/2 sm:right-2">
+    <ul className="grid">
+      {sectionLinks.map(({id,label})=><li key={id}>
+        <a href={`#${id}`} aria-label={label} aria-current={id===active ? 'location' : undefined} className="group relative flex size-11 items-center justify-end rounded px-2.5 focus-visible:outline-offset-[-3px]">
+          <span aria-hidden="true" className={`h-0.5 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-200 ${id===active ? 'w-7 bg-forest' : 'w-3.5 bg-[#737373] group-hover:w-5 group-hover:bg-forest group-focus-visible:w-5'}`}/>
+          <span aria-hidden="true" className="pointer-events-none absolute right-full mr-1 whitespace-nowrap rounded bg-forest px-3 py-1.5 text-sm font-semibold text-paper opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
+        </a>
+      </li>)}
+    </ul>
+  </nav>
 }
 
 export default function App() {
@@ -525,9 +517,9 @@ export default function App() {
   }
 
   return <PhotoPreviewContext.Provider value={setPreview}><div id="beranda" tabIndex={-1}>
-    <TopBar />
+    <SectionRail />
 
-    <main>
+    <main className="pr-11 sm:pr-14">
       <section aria-labelledby="hero-title" className="pt-8 text-center sm:pt-11">
         <div className="mx-auto px-5">
           <p className="flex items-center justify-center gap-2 px-5 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-5 bg-flame"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-flame"/></p>
@@ -596,7 +588,7 @@ export default function App() {
         </div>
       </section>
     </main>
-    <footer className="border-t border-forest/20 bg-paper text-forest">
+    <footer className="border-t border-forest/20 bg-paper pr-11 text-forest sm:pr-14">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
         <Brand />
         <p className="text-sm font-medium text-moss">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
