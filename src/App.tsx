@@ -54,10 +54,16 @@ const region = pointExtent(places)
 const initialCenter: Point = [(region.east+region.west)/2,(region.north+region.south)/2]
 const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]'
 const snapshots = [
-  { file: 'editorial-0', label: 'Kota Lama', alt: 'Pesepeda melintas di depan bangunan kolonial Kota Lama', position: 'left-[3.5%] top-[11%] xl:left-[4.5%]' },
-  { file: 'editorial-1', label: 'Dapur Surabaya', alt: 'Pedagang menyajikan semangkuk rawon di pasar', position: 'right-[3.5%] top-[15%] xl:right-[4.5%]' },
-  { file: 'editorial-2', label: 'Mangrove Wonorejo', alt: 'Jalur kayu di tengah hutan mangrove Wonorejo', position: 'left-[6%] top-[57%] xl:left-[7.5%]' },
-  { file: 'editorial-3', label: 'Pesisir Kenjeran', alt: 'Perahu nelayan Kenjeran saat matahari terbenam', position: 'right-[5%] top-[63%] xl:right-[6.5%]' },
+  { file: 'editorial-0', label: 'Jalan Kota Lama', alt: 'Pesepeda melintas di depan bangunan kolonial Kota Lama' },
+  { file: 'editorial-1', label: 'Dapur Surabaya', alt: 'Pedagang menyajikan semangkuk rawon di pasar' },
+  { file: 'editorial-2', label: 'Mangrove Wonorejo', alt: 'Jalur kayu di tengah hutan mangrove Wonorejo' },
+  { file: 'editorial-3', label: 'Pesisir Kenjeran', alt: 'Perahu nelayan Kenjeran saat matahari terbenam' },
+]
+const photoStrip = [
+  { file: 'kota-lama', label: 'Menyusuri Kota Lama', alt: 'Ilustrasi bangunan kolonial dan pohon palem di Kota Lama Surabaya', wide: true },
+  { file: 'kenjeran', label: 'Pagi di Selat Madura', alt: 'Ilustrasi pesisir Kenjeran dengan Jembatan Suramadu di kejauhan saat fajar', wide: true },
+  { file: 'surabaya', label: 'Surabaya dari udara', alt: 'Ilustrasi panorama Surabaya dengan Tugu Pahlawan saat senja', wide: false, delay: 180 },
+  ...snapshots.map((photo,i)=>({ ...photo, wide:false, delay:300+i*100 })),
 ]
 type GalleryPhoto = { file: string; alt: string }
 const PhotoPreviewContext = createContext<(photo: GalleryPhoto) => void>(()=>{})
@@ -70,6 +76,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
     pin: <><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
     cube: <><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5L3 7m9 5v10"/></>,
     upload: <><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></>,
+    video: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></>,
     plus: <path d="M12 5v14M5 12h14"/>,
     minus: <path d="M5 12h14"/>,
     target: <><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></>,
@@ -341,14 +348,79 @@ function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose:
   </dialog>
 }
 
-function Panorama({ id, file, alt, location, number, title }: { id?: string; file: string; alt: string; location: string; number: string; title: string }) {
-  return <figure id={id} tabIndex={id ? -1 : undefined}>
-    <Photo file={file} alt={alt} className="aspect-video w-full" />
-    <figcaption className={`${shell} flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-forest/20 py-4 sm:py-5`}>
-      <p className="text-[clamp(24px,3vw,42px)] leading-tight font-semibold tracking-tight">{title}</p>
-      <p className="py-1 text-sm font-semibold tracking-[.09em] uppercase"><span className="mr-2 text-moss">/ {number}</span>{location}</p>
-    </figcaption>
-  </figure>
+function VideoStage() {
+  const input = useRef<HTMLInputElement>(null)
+  const [video, setVideo] = useState<{url:string; name:string} | null>(null)
+  const [error, setError] = useState('')
+  const [posterFailed, setPosterFailed] = useState(false)
+  useEffect(() => () => { if (video) URL.revokeObjectURL(video.url) }, [video])
+
+  function choose(file?: File) {
+    if (!file) return
+    if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
+      setError('Pilih berkas video, misalnya MP4 atau WebM.')
+      return
+    }
+    setError('')
+    setVideo({url:URL.createObjectURL(file),name:file.name})
+  }
+
+  return <div className={`${shell} mt-7 sm:mt-9`}>
+    <input ref={input} type="file" hidden accept="video/*,.mp4,.webm,.mov,.m4v" onChange={event=>{
+      choose(event.currentTarget.files?.[0])
+      event.currentTarget.value = ''
+    }}/>
+    <div className="relative isolate grid aspect-video max-h-[680px] min-h-[235px] place-items-center overflow-hidden rounded-xl bg-forest text-paper sm:rounded-2xl">
+      {video ? <video key={video.url} controls playsInline preload="metadata" src={video.url} aria-label={video.name} onError={()=>{
+        setError('Video ini tidak dapat diputar di browser. Coba MP4 atau WebM.')
+        setVideo(null)
+      }} className="absolute inset-0 size-full object-contain" /> : <>
+        {!posterFailed && <img src="/images/surabaya.webp" alt="" fetchPriority="high" onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-20 size-full object-cover object-[63%_58%]"/>}
+        <div className="absolute inset-0 -z-10 bg-black/25"/>
+        <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-paper px-5 text-sm font-bold text-forest hover:bg-white"><Icon name="video" size={19}/> Pilih video</button>
+      </>}
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-5 border-b border-forest/15 py-1.5 text-left">
+      <div className="min-w-0 py-2">
+        <p className="text-sm font-bold wrap-anywhere">{video?.name ?? 'Video utama'}</p>
+        <p className="mt-1 text-sm text-moss">Video lokal hanya dipratinjau di browser ini dan tidak disimpan.</p>
+        {error && <p role="status" className="mt-1 text-sm font-bold text-forest">{error}</p>}
+      </div>
+      {video && <div className="flex flex-wrap gap-x-4">
+        <button type="button" onClick={()=>input.current?.click()} className="min-h-11 text-sm font-bold underline-offset-4 hover:underline">Ganti video</button>
+        <button type="button" onClick={()=>{setVideo(null);setError('')}} className="min-h-11 text-sm font-semibold text-moss underline-offset-4 hover:underline">Hapus</button>
+      </div>}
+    </div>
+  </div>
+}
+
+function PhotoGallery() {
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [focused, setFocused] = useState<number | null>(null)
+  const expanded = hovered ?? focused ?? 0
+  return <section id="galeri" tabIndex={-1} aria-labelledby="gallery-title" className={`${shell} scroll-mt-4 pt-12 sm:pt-20`}>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
+      <div>
+        <SectionTag>Galeri / Surabaya</SectionTag>
+        <h2 id="gallery-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Potret kota.</h2>
+      </div>
+      <p className="text-sm leading-relaxed font-medium text-moss"><span className="hidden lg:inline">Sorot untuk melebarkan panel. </span>Pilih foto untuk melihatnya dalam layar penuh.</p>
+    </div>
+    <div onPointerLeave={()=>setHovered(null)} className="grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:h-[clamp(320px,36vw,500px)]">
+      {photoStrip.map((photo,i)=>{
+        const isExpanded = i===expanded
+        return <figure key={photo.file} onPointerEnter={event=>{if(event.pointerType==='mouse') setHovered(i)}} onFocus={()=>setFocused(i)} onBlur={()=>setFocused(null)} className={`min-w-0 lg:basis-0 motion-safe:lg:transition-[flex-grow] motion-safe:lg:duration-500 motion-safe:lg:ease-out ${isExpanded ? 'lg:grow-[4.8]' : 'lg:grow'} ${photo.wide ? 'col-span-2' : ''}`}>
+          <Photo file={photo.file} alt={photo.alt} motionDelay={'delay' in photo ? photo.delay : undefined} className={`rounded-lg lg:h-full lg:aspect-auto ${photo.wide ? 'aspect-video' : 'aspect-[1.15]'}`}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-paper">
+              <span className="text-xs font-bold tracking-widest tabular-nums">{String(i+1).padStart(2,'0')}</span>
+              <span className={`mt-1 block text-sm leading-tight font-semibold ${isExpanded ? '' : 'lg:hidden'}`}>{photo.label}</span>
+            </div>
+          </Photo>
+          <figcaption className="sr-only">{photo.label}</figcaption>
+        </figure>
+      })}
+    </div>
+  </section>
 }
 
 function TopBar() {
@@ -456,29 +528,16 @@ export default function App() {
     <TopBar />
 
     <main>
-      <section aria-labelledby="hero-title" className="relative mx-auto max-w-[1680px] pb-9 pt-10 text-center sm:pb-12 sm:pt-12 lg:pt-[52px]">
-        <div className="mx-auto lg:w-[60%]">
+      <section aria-labelledby="hero-title" className="pt-8 text-center sm:pt-11">
+        <div className="mx-auto px-5">
           <p className="flex items-center justify-center gap-2 px-5 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-5 bg-flame"/> Jawa Timur, Indonesia <span className="h-px w-5 bg-flame"/></p>
-          <h1 id="hero-title" className="mt-3 px-2 text-[clamp(53px,15.5vw,134px)] leading-[.93] font-extrabold tracking-[-.085em] lg:text-[clamp(108px,10.6vw,168px)]">Surabaya.</h1>
-          <Photo file="surabaya" alt="Ilustrasi panorama Surabaya dengan Tugu Pahlawan dan cakrawala saat senja" priority motionDelay={180} className="mt-5 h-[clamp(265px,53vw,390px)] lg:h-[clamp(320px,28vw,470px)] lg:rounded-[16px]" imageClass="object-[64%_57%]">
-            <div className="absolute inset-0 bg-[linear-gradient(0deg,#121212bf,transparent_54%)]"/>
-            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-center justify-between gap-3 px-5 text-white sm:px-7">
-              <span className="hidden text-sm font-extrabold tracking-[.1em] sm:inline">07°15′ S &nbsp; 112°45′ E</span>
-              <a href="#galeri" className="pointer-events-auto mx-auto inline-flex min-h-11 items-center gap-3 rounded-full bg-paper px-4 text-sm font-extrabold text-forest hover:bg-white sm:mx-0">Lihat galeri <Icon name="down" size={16}/></a>
-            </div>
-          </Photo>
-          <p className="mx-auto mt-5 px-4 text-[clamp(28px,5vw,59px)] leading-tight font-semibold tracking-[-.055em]">Kota Pahlawan, Kota Cerita.</p>
-          <p className="mx-auto mt-4 max-w-[480px] px-5 text-sm leading-relaxed font-semibold text-moss sm:text-base">Dari jalan-jalan Kota Lama hingga perahu di pesisir, lihat Surabaya dari berbagai sudut.</p>
+          <h1 id="hero-title" className="mt-3 px-2 text-[clamp(53px,13vw,142px)] leading-[.93] font-extrabold tracking-[-.085em]">Surabaya.</h1>
+          <p className="mt-3 text-[clamp(20px,3vw,38px)] leading-tight font-semibold tracking-[-.04em]">Kota Pahlawan, Kota Cerita.</p>
         </div>
-        <div className="mx-auto mt-7 grid max-w-[650px] grid-cols-4 gap-2 px-4 text-left sm:gap-4 lg:contents">
-          {snapshots.map((photo,i)=><figure key={photo.file} className={`min-w-0 lg:absolute lg:w-[12%] ${photo.position}`}>
-            <Photo file={photo.file} alt={photo.alt} motionDelay={300+i*100} className="aspect-[.9] rounded-md sm:rounded-[12px]" />
-            <figcaption className="hidden pt-2 text-sm leading-tight font-bold text-moss sm:block">{photo.label}</figcaption>
-          </figure>)}
-        </div>
+        <VideoStage />
       </section>
 
-      <Panorama id="galeri" number="01" file="kota-lama" alt="Ilustrasi jalan pejalan kaki dengan bangunan kolonial dan pohon palem di Kota Lama Surabaya" location="Kota Lama, Surabaya Utara" title="Menyusuri Kota Lama" />
+      <PhotoGallery />
 
       <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
         <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
@@ -518,8 +577,6 @@ export default function App() {
           <p className="pb-4 text-sm leading-relaxed font-semibold text-moss">Unggah ZIP hingga 15 MB berisi file poligon <strong>.shp</strong>, <strong>.dbf</strong>, dan <strong>.prj</strong> dengan nama dasar yang sama. Jika tidak ada .prj, koordinat harus WGS84. Atribut <strong>height</strong> atau <strong>tinggi</strong> dibaca sebagai meter; tanpa tinggi, model memakai jumlah lantai × 3 m atau asumsi 10 m. Berkas diproses di browser dan tidak disimpan setelah halaman dimuat ulang.</p>
         </details>
       </section>
-
-      <Panorama number="02" file="kenjeran" alt="Ilustrasi perahu kayu di pesisir Kenjeran dengan Jembatan Suramadu di kejauhan saat fajar" location="Kenjeran, Surabaya Timur" title="Pagi di tepi Selat Madura" />
 
       <section aria-labelledby="landmark-title">
         <div className={`${shell} py-15 sm:py-20`}>
