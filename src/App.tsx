@@ -64,8 +64,7 @@ function SectionTag({ children }: { children: ReactNode }) {
   return <p className="flex items-center gap-2.5 text-sm font-extrabold tracking-[.15em] uppercase"><span className="h-[3px] w-6 bg-flame" />{children}</p>
 }
 
-function Model({ place }: { place: Place }) {
-  const [angle, setAngle] = useState(35)
+function Model({ place, angle }: { place: Place; angle: number }) {
   const geometry = useMemo(() => {
     const pts = place.volumes.flatMap(v => v.rings.flat())
     const bounds = pts.reduce((b,[x,y]) => [Math.min(b[0],x), Math.max(b[1],x), Math.min(b[2],y), Math.max(b[3],y)], [Infinity,-Infinity,Infinity,-Infinity])
@@ -88,23 +87,31 @@ function Model({ place }: { place: Place }) {
     }).sort((a,b)=>a.base-b.base)
     return faces
   }, [angle,place])
-  return <div className="overflow-hidden bg-[#e6eee3]">
-    <div className="relative">
-      <svg viewBox="0 0 300 214" className="mx-auto h-[182px] w-full" role="img" aria-label={`Pratinjau tiga dimensi ${place.name}`}>
-        <defs><pattern id="model-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#95ad9b"/></pattern></defs>
-        <rect width="300" height="214" fill="url(#model-grid)" />
+  return <div className="relative min-h-[300px] flex-1 overflow-hidden bg-[#e6eee3] bg-[radial-gradient(circle,#95ad9b_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
+      <svg viewBox="0 0 300 214" className="absolute inset-0 size-full" role="img" aria-label={`Pratinjau tiga dimensi ${place.name}`}>
         <path d="m33 141 117-52 117 52-117 52Z" fill="#d1e0d0" stroke="#a5bbab"/><path d="M91 115l117 52m0-52L91 167M62 128l117 52M238 128l-117 52M121 102l117 52m-59-52L62 154" stroke="#b2c8b7"/>
         {geometry.map((item,i) => <g key={i} stroke="#25473a" strokeWidth=".65" strokeLinejoin="round">
           {item.sides.sort((a,b)=>a.depth-b.depth).map((f,j)=><path key={j} d={f.path} fill={f.color}/>)}
           {item.top && <path d={item.top} fill="#a5c6a9" fillRule="evenodd"/>}
         </g>)}
       </svg>
-      <span className="absolute left-3 top-3 rounded bg-paper px-2 py-1 text-xs font-extrabold tracking-widest">{place.imported ? 'SHP' : 'MODEL CONTOH'}</span>
-    </div>
-    <div className="flex h-11 items-center gap-2 border-t border-[#c9d9c9] px-3">
-      <input className="h-11 min-w-0 flex-1 cursor-ew-resize accent-forest" type="range" min="0" max="359" value={angle} onChange={e=>setAngle(+e.target.value)} aria-label="Putar model 3D" />
-      <span className="min-w-9 text-right text-sm font-bold tabular-nums">{angle}°</span>
-      <button className="grid size-11 shrink-0 place-items-center rounded hover:bg-[#cdded1]" onClick={()=>setAngle(35)} aria-label="Reset rotasi"><Icon name="rotate" size={16}/></button>
+  </div>
+}
+
+function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angle: number; onRotate: (angle: number) => void; onClose: () => void }) {
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => { closeButton.current?.focus({ preventScroll: true }) }, [place.id])
+  return <div id="landmark-popup" role="dialog" aria-labelledby="landmark-popup-title" onKeyDown={event=>{
+    if (event.key === 'Escape') { event.stopPropagation(); onClose() }
+  }} className="absolute inset-x-3 bottom-9 z-10 max-w-[360px] rounded-xl border border-forest/20 bg-paper p-4 text-forest shadow-lg sm:left-5 sm:right-auto sm:w-[360px]">
+    <button ref={closeButton} type="button" onClick={onClose} aria-label="Tutup detail landmark" className="absolute right-2 top-2 grid size-11 place-items-center rounded-full hover:bg-forest/10"><Icon name="close"/></button>
+    <p className="flex items-center gap-2 pr-10 text-xs font-extrabold tracking-wider uppercase"><span className="size-2 shrink-0 rounded-full" style={{background:markerColors[place.category]}}/>{place.category} / {place.area}</p>
+    <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 font-display text-3xl leading-none font-extrabold">{place.name}</h3>
+    <p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{place.description}</p>
+    <p className="mt-2 text-xs font-extrabold tracking-wider uppercase">{place.imported ? 'Model shapefile' : 'Model ilustratif'}</p>
+    <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
+      <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 min-w-0 flex-1 cursor-ew-resize accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>onRotate(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
+      <button type="button" onClick={()=>onRotate(35)} aria-label="Reset rotasi" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-forest/10"><Icon name="rotate" size={16}/></button>
     </div>
   </div>
 }
@@ -124,7 +131,7 @@ function MapBackdrop() {
   </svg>
 }
 
-function MapView({ visible, selected, onPick }: { visible: Place[]; selected: string; onPick: (id: string) => void }) {
+function MapView({ visible, selected, detailsId, onPick, children }: { visible: Place[]; selected: string; detailsId?: string; onPick: (id: string, trigger: HTMLButtonElement) => void; children?: ReactNode }) {
   const host = useRef<HTMLDivElement>(null)
   const instance = useRef<LibreMap | null>(null)
   const markerButtons = useRef(new Map<string, HTMLButtonElement>())
@@ -175,13 +182,14 @@ function MapView({ visible, selected, onPick }: { visible: Place[]; selected: st
       const el = document.createElement('button')
       el.type = 'button'
       el.setAttribute('aria-label',p.name)
+      el.setAttribute('aria-haspopup','dialog')
       el.className = 'grid size-11 cursor-pointer place-items-center rounded-full focus-visible:outline-forest'
       const dot = document.createElement('span')
       dot.style.background = markerColors[p.category]
       dot.className = 'grid size-8 place-items-center rounded-full border-2 border-white font-sans text-xs font-extrabold text-white shadow-md'
       dot.textContent = p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')
       el.append(dot)
-      el.onclick = ()=>pick.current(p.id)
+      el.onclick = ()=>pick.current(p.id,el)
       markerButtons.current.set(p.id,el)
       return new maplibre.Marker({element:el}).setLngLat(p.position).addTo(map)
     })
@@ -191,10 +199,11 @@ function MapView({ visible, selected, onPick }: { visible: Place[]; selected: st
     markerButtons.current.forEach((button,id)=>{
       const current = id===selected
       button.setAttribute('aria-pressed',String(current))
+      button.setAttribute('aria-expanded',String(id===detailsId))
       for (const token of ['ring-2','ring-forest','ring-offset-1']) button.firstElementChild?.classList.toggle(token,current)
       button.style.zIndex = current ? '1' : ''
     })
-  }, [selected, visible, ready])
+  }, [selected, detailsId, visible, ready])
 
   const fallbackRegion = visible.some(p=>p.imported) ? (() => {
     const xs = visible.map(p=>p.position[0]), ys = visible.map(p=>p.position[1])
@@ -204,12 +213,13 @@ function MapView({ visible, selected, onPick }: { visible: Place[]; selected: st
   return <div className="relative min-h-[390px] overflow-hidden bg-[#e9ebdf] lg:min-h-[490px]">
     <div className="absolute inset-0"><MapBackdrop /></div>
     <div ref={host} aria-label="Peta interaktif 2D Surabaya" className={`absolute inset-0 ${ready ? '' : 'invisible'}`}/>
-    {!ready && visible.map(p=><button key={p.id} onClick={()=>onPick(p.id)} aria-label={p.name} aria-pressed={p.id===selected} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left:`${(p.position[0]-fallbackRegion.west)/(fallbackRegion.east-fallbackRegion.west)*100}%`,top:`${(fallbackRegion.north-p.position[1])/(fallbackRegion.north-fallbackRegion.south)*100}%`}}><span style={{background:markerColors[p.category]}} className={`grid size-8 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-md ${p.id===selected ? 'ring-2 ring-forest ring-offset-1' : ''}`}>{p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')}</span></button>)}
+    {!ready && visible.map(p=><button key={p.id} onClick={event=>onPick(p.id,event.currentTarget)} aria-label={p.name} aria-haspopup="dialog" aria-expanded={detailsId===p.id} aria-pressed={p.id===selected} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left:`${(p.position[0]-fallbackRegion.west)/(fallbackRegion.east-fallbackRegion.west)*100}%`,top:`${(fallbackRegion.north-p.position[1])/(fallbackRegion.north-fallbackRegion.south)*100}%`}}><span style={{background:markerColors[p.category]}} className={`grid size-8 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-md ${p.id===selected ? 'ring-2 ring-forest ring-offset-1' : ''}`}>{p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')}</span></button>)}
     <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-extrabold tracking-widest shadow-sm"><span className="size-2 rounded-full bg-[#39795c]"/> {ready ? 'PETA 2D' : failed ? 'PETA SKEMATIS' : 'MEMUAT PETA 2D'}</span>
     {ready && <div className="absolute right-3 top-3 grid overflow-hidden rounded-lg border border-forest/15 bg-white shadow-sm">
       {[['plus','Perbesar',()=>instance.current?.zoomIn({duration:0})],['minus','Perkecil',()=>instance.current?.zoomOut({duration:0})],['target','Atur ulang tampilan peta',()=>{if(instance.current) fit(instance.current,visible.some(p=>p.imported)?visible:places)}]].map(([icon,label,action])=><button key={String(icon)} aria-label={String(label)} onClick={action as ()=>void} className="grid size-11 place-items-center border-b border-forest/10 last:border-0 hover:bg-[#e7eee3]"><Icon name={String(icon)} size={17}/></button>)}
     </div>}
-    {failed && !ready && <p role="status" className="absolute bottom-3 left-3 right-3 w-fit rounded bg-paper px-3 py-2 text-sm font-bold">Peta jaringan tidak tersedia. Titik tetap bisa dipilih.</p>}
+    {failed && !ready && !detailsId && <p role="status" className="absolute bottom-3 left-3 right-3 w-fit rounded bg-paper px-3 py-2 text-sm font-bold">Peta jaringan tidak tersedia. Titik tetap bisa dipilih.</p>}
+    {children}
   </div>
 }
 
@@ -387,9 +397,19 @@ export default function App() {
   const [status,setStatus] = useState('')
   const [loading,setLoading] = useState(false)
   const [preview, setPreview] = useState<GalleryPhoto | null>(null)
+  const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [angle, setAngle] = useState(35)
+  const landmarkTrigger = useRef<HTMLButtonElement | null>(null)
   const upload = useRef<HTMLInputElement>(null)
   const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
+  const detailedPlace = visible.find(place=>place.id===detailsId)
+
+  function selectLandmark(id: string) {
+    setSelected(id)
+    setAngle(35)
+    setDetailsId(null)
+  }
 
   async function loadFile(file?: File) {
     if (!file) return
@@ -403,7 +423,7 @@ export default function App() {
       const results = importPlaces(await shp(await file.arrayBuffer()))
       if (!results.length) throw new Error('no polygons')
       setImported(results)
-      setSelected(results[0].id)
+      selectLandmark(results[0].id)
       setFilter('Impor')
       setStatus(`${results.length} bangunan dimuat untuk sesi ini (maks. 100 fitur pertama).`)
     } catch {
@@ -446,7 +466,7 @@ export default function App() {
           <div>
             <SectionTag>Atlas Kota / Peta interaktif</SectionTag>
             <h2 id="map-title" className="mt-2 font-display text-[clamp(48px,7vw,90px)] leading-[.93] font-extrabold tracking-[-.025em] uppercase">Jelajahi Surabaya<span className="text-[#c64b20]">.</span></h2>
-            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Pilih titik di peta untuk melihat cerita tempat dan memutar model 3D-nya.</p>
+            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Klik titik di peta untuk membuka detail tempat dan memutar model 3D-nya.</p>
           </div>
           <div>
             <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -455,22 +475,23 @@ export default function App() {
         </div>
         {status && <div className={shell}><p role="status" className="mt-4 border-l-2 border-forest/40 py-2 pl-3 text-sm font-bold">{status}</p></div>}
         <div className={`${shell} mt-6 flex flex-wrap items-center gap-x-4 gap-y-1`} aria-label="Filter landmark">
-          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-extrabold ${filter===f ? 'border-[#b04828] text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
+          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-extrabold ${filter===f ? 'border-[#b04828] text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
           <span className="ml-auto py-2 text-sm font-extrabold text-moss">{visible.length} titik</span>
         </div>
         <div className="mt-4 grid border-y border-forest/20 lg:grid-cols-[minmax(0,1fr)_minmax(340px,28vw)]">
-          <MapView visible={visible} selected={active?.id ?? ''} onPick={setSelected}/>
-          <aside aria-label="Detail landmark" className="flex min-w-0 flex-col gap-3 border-t border-forest/15 px-5 py-5 sm:px-10 lg:border-t-0 lg:border-l lg:px-6 xl:px-8">
-            {active && <>
-              <p className="flex items-center gap-2 text-sm font-extrabold"><Icon name="cube" size={17}/> PREVIEW 3D</p>
-              <Model key={active.id} place={active}/>
-              <p className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase"><span className="size-2 rounded-full" style={{background:markerColors[active.category]}}/>{active.category} <span aria-hidden="true">/</span> {active.area}</p>
-              <h3 className="font-display text-4xl leading-[.95] font-extrabold">{active.name}</h3>
-              <p className="text-sm leading-relaxed font-semibold text-moss">{active.description}</p>
-              <label className="mt-auto grid gap-1 text-sm font-extrabold">Pilih landmark
-                <select value={active.id} onChange={e=>setSelected(e.target.value)} className="min-h-11 min-w-0 rounded-md border border-forest/25 bg-paper px-3 text-sm font-semibold">{visible.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              </label>
-            </>}
+          <MapView visible={visible} selected={active?.id ?? ''} detailsId={detailedPlace?.id} onPick={(id,trigger)=>{
+            landmarkTrigger.current = trigger
+            if (id !== active?.id) setAngle(35)
+            setSelected(id)
+            setDetailsId(id)
+          }}>
+            {detailedPlace && <LandmarkPopup place={detailedPlace} angle={angle} onRotate={setAngle} onClose={()=>{
+              setDetailsId(null)
+              landmarkTrigger.current?.focus({ preventScroll: true })
+            }}/>}
+          </MapView>
+          <aside aria-label="Pratinjau model 3D" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
+            {active && <Model place={active} angle={angle}/>}
           </aside>
         </div>
         <details className={`${shell} mt-3`}>
@@ -491,7 +512,7 @@ export default function App() {
           <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
             {places.filter(p=>p.image!==undefined).map((p,i)=><article key={p.id} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
               <Photo file={`landmark-${p.image}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
-              <a href="#peta" aria-label={`${p.name}, lihat di peta`} onClick={()=>{setFilter('Semua');setSelected(p.id)}} className="group flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
+              <a href="#peta" aria-label={`${p.name}, lihat di peta`} onClick={()=>{setFilter('Semua');selectLandmark(p.id)}} className="group flex items-start justify-between gap-3 border-b border-forest/20 pb-4 pt-3">
                 <div><p className="text-sm font-extrabold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 font-editorial text-4xl leading-[.95] font-bold group-hover:underline">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{p.description}</p></div>
                 <span className="grid size-11 shrink-0 place-items-center"><Icon name="diagonal" size={19}/></span>
               </a>
