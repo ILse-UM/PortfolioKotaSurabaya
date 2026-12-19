@@ -360,11 +360,13 @@ function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose:
   </dialog>
 }
 
+const heroVideo = {url:'/videos/hero-720.webm', name:'hero-720.webm'}
+
 function VideoStage() {
   const input = useRef<HTMLInputElement>(null)
   const player = useRef<HTMLVideoElement>(null)
   const startedSource = useRef<string | null>(null)
-  const [video, setVideo] = useState<{url:string; name:string} | null>(null)
+  const [video, setVideo] = useState<{url:string; name:string} | null>(heroVideo)
   const [error, setError] = useState('')
   const [posterFailed, setPosterFailed] = useState(false)
   const [posterReady, setPosterReady] = useState(false)
@@ -373,10 +375,11 @@ function VideoStage() {
   const [scrolled, setScrolled] = useState(false)
   const [revealedSource, setRevealedSource] = useState<string | null>(null)
   const source = video?.url ?? 'poster'
+  const isLocal = video?.url.startsWith('blob:') ?? false
   const ready = video ? readyVideo===video.url : posterReady || posterFailed
   const showTitle = scrolled || revealedSource===source
 
-  useEffect(() => () => { if (video) URL.revokeObjectURL(video.url) }, [video])
+  useEffect(() => () => { if (video?.url.startsWith('blob:')) URL.revokeObjectURL(video.url) }, [video])
 
   useEffect(() => {
     function revealOnScroll() {
@@ -428,16 +431,18 @@ function VideoStage() {
       choose(event.currentTarget.files?.[0])
       event.currentTarget.value = ''
     }}/>
-    {!posterFailed && <img src="/images/sarudu-baras.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover object-[63%_58%]"/>}
+    {!posterFailed && <img src="/videos/hero-poster.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover"/>}
     {video && <video ref={player} key={video.url} playsInline muted loop preload="auto" src={video.url} aria-hidden="true" onCanPlay={event=>{
         setReadyVideo(video.url)
         if (startedSource.current===video.url) return
         startedSource.current = video.url
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) void event.currentTarget.play().catch(()=>{})
       }} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>{
-        setError('Video ini tidak dapat diputar di browser. Coba MP4 atau WebM.')
+        setError(isLocal ? 'Video lokal tidak bisa diputar. Kembali ke video utama.' : 'Video tidak bisa diputar. Menampilkan gambar sampul.')
         setPlaying(false)
-        setVideo(null)
+        setReadyVideo(null)
+        startedSource.current = null
+        setVideo(isLocal ? heroVideo : null)
       }} className={`absolute inset-0 -z-20 size-full object-cover ${ready ? 'opacity-100' : 'opacity-0'}`}/>}
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-black/[.58] motion-safe:transition-opacity motion-safe:duration-700 ${showTitle ? 'opacity-100' : 'opacity-0'}`}/>
     <div className={`self-center px-11 pt-12 text-center motion-safe:transition-[opacity,translate] motion-safe:duration-700 sm:px-16 ${showTitle ? 'translate-y-0 opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}>
@@ -448,13 +453,13 @@ function VideoStage() {
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-linear-to-t from-black/85 to-transparent px-5 pb-5 pt-12 pr-12 sm:px-10 sm:pr-16 lg:px-14">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-paper px-4 text-sm font-bold text-forest hover:bg-white"><Icon name="video" size={17}/> {video ? 'Ganti video' : 'Pilih video'}</button>
+          <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black"><Icon name="video" size={17}/> Coba video lokal</button>
           {video && <>
             <button type="button" disabled={!ready} onClick={togglePlayback} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black disabled:cursor-wait">{playing ? 'Jeda' : 'Putar'}</button>
-            <button type="button" onClick={()=>{setVideo(null);setPlaying(false);setError('')}} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black">Hapus</button>
+            {isLocal && <button type="button" onClick={()=>{setReadyVideo(null);setVideo(heroVideo);setPlaying(false);setError('');startedSource.current=null}} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black">Kembali ke video utama</button>}
           </>}
         </div>
-        <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (video ? !ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.' : 'Sampul ilustratif, bukan dokumentasi lokasi.')}</p>
+        {(error || (video && (!ready || isLocal))) && <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (!ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.')}</p>}
       </div>
       <a href="#galeri" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Lihat galeri <Icon name="down" size={16}/></a>
     </div>
