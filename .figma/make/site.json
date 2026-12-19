@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Explore Surabaya through a city portfolio featuring an interactive 2D map, key locations, and 3D previews of selected buildings.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
