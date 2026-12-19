@@ -1,12 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..600;1,300..600&family=Inter:wght@400..700&display=swap');
 @import 'tailwindcss';
 
 @theme {
   --font-sans: 'Inter', Arial, sans-serif;
-  --color-paper: #f8f8f7;
-  --color-forest: #222;
-  --color-moss: #505050;
-  --color-flame: #777;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --color-paper: #f5f1ea;
+  --color-forest: #2a2522;
+  --color-moss: #6a615a;
+  --color-flame: #b0766f;
 }
 
 @layer base {
@@ -35,5 +36,24 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+
+@keyframes rise { from { opacity: 0; transform: translateY(28px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes grow { 0% { transform: scaleY(0) } 50% { transform: scaleY(1) } 100% { transform: scaleY(1); opacity: 0 } }
+
+@layer base {
+  .font-serif { font-variant-numeric: lining-nums; }
+}
+
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-snap-type: y proximity; }
+    main > section { scroll-snap-align: start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
   }
 }

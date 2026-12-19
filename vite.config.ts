@@ -31,6 +31,7 @@ react(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
       figmaLinkedPackageSourcemaps(),
     ],
+    optimizeDeps: { exclude: ['maplibre-gl'] },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

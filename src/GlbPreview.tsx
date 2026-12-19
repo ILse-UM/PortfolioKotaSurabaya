@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 function disposeModel(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>()
@@ -22,16 +23,10 @@ function disposeModel(root: THREE.Object3D) {
   for (const geometry of geometries) geometry.dispose()
 }
 
-export default function GlbPreview({ file, name, angle }: { file: string; name: string; angle: number }) {
+export default function GlbPreview({ file, name }: { file: string; name: string }) {
   const host = useRef<HTMLDivElement>(null)
-  const draw = useRef<((angle: number) => void) | null>(null)
-  const latestAngle = useRef(angle)
+  const zoomBy = useRef<(f: number) => void>(() => {})
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
-  useEffect(() => {
-    latestAngle.current = angle
-    draw.current?.(angle)
-  }, [angle])
 
   useEffect(() => {
     const element = host.current
@@ -53,16 +48,20 @@ export default function GlbPreview({ file, name, angle }: { file: string; name: 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.75))
     element.append(renderer.domElement)
     let model: THREE.Object3D | null = null
-    const render = (degrees: number) => {
-      const radians = THREE.MathUtils.degToRad(degrees)
-      const verticalFov = THREE.MathUtils.degToRad(camera.fov)
-      const horizontalFov = 2*Math.atan(Math.tan(verticalFov/2)*camera.aspect)
-      const distance = .6/Math.sin(Math.min(verticalFov,horizontalFov)/2)
-      camera.position.set(Math.sin(radians)*distance*.85,distance*.53,Math.cos(radians)*distance*.85)
-      camera.lookAt(0,0,0)
-      renderer.render(scene,camera)
+    const render = () => renderer.render(scene,camera)
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = false
+    controls.screenSpacePanning = true
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
+    controls.minDistance = .08
+    controls.maxDistance = 6
+    controls.addEventListener('change', render)
+    zoomBy.current = f => {
+      const off = camera.position.clone().sub(controls.target)
+      off.setLength(Math.min(6, Math.max(.08, off.length() / f)))
+      camera.position.copy(controls.target).add(off)
+      controls.update()
     }
-    draw.current = render
     function resize() {
       if (!element) return
       const width = Math.max(1,element.clientWidth), height = Math.max(1,element.clientHeight)
@@ -71,7 +70,7 @@ export default function GlbPreview({ file, name, angle }: { file: string; name: 
       renderer.setSize(width,height,false)
       renderer.domElement.style.width = '100%'
       renderer.domElement.style.height = '100%'
-      render(latestAngle.current)
+      render()
     }
     const observer = new ResizeObserver(resize)
     observer.observe(element)
@@ -93,7 +92,13 @@ export default function GlbPreview({ file, name, angle }: { file: string; name: 
         centered.position.copy(sphere.center).multiplyScalar(-1/(sphere.radius*2))
         centered.scale.setScalar(1/(sphere.radius*2))
         scene.add(centered)
-        render(latestAngle.current)
+        const fov = THREE.MathUtils.degToRad(camera.fov)
+        const aspect = camera.aspect
+        const distance = .6/Math.sin(Math.min(fov,2*Math.atan(Math.tan(fov/2)*aspect))/2)
+        camera.position.set(Math.sin(.61)*distance*.85,distance*.53,Math.cos(.61)*distance*.85)
+        controls.target.set(0,0,0)
+        controls.update()
+        render()
         setStatus('ready')
       } catch {
         if (!abort.signal.aborted) setStatus('error')
@@ -103,7 +108,7 @@ export default function GlbPreview({ file, name, angle }: { file: string; name: 
     return () => {
       abort.abort()
       observer.disconnect()
-      draw.current = null
+      controls.dispose()
       if (model) disposeModel(model)
       renderer.domElement.removeEventListener('webglcontextlost', contextLost)
       renderer.dispose()
@@ -114,6 +119,9 @@ export default function GlbPreview({ file, name, angle }: { file: string; name: 
 
   return <div className="relative min-h-[300px] flex-1 bg-[#eeeeec] lg:min-h-0">
     <div ref={host} role="img" aria-label={`Model tiga dimensi ${name}`} className="absolute inset-0 overflow-hidden"/>
+    <div className="absolute right-3 top-3 grid overflow-hidden rounded-lg border border-forest/15 bg-white shadow-sm">
+      {([['Perbesar', 1.4, 'M12 5v14M5 12h14'], ['Perkecil', 1 / 1.4, 'M5 12h14']] as const).map(([label, f, d]) => <button key={label} type="button" aria-label={label} onClick={() => zoomBy.current(f)} className="grid size-11 place-items-center border-b border-forest/10 last:border-0 hover:bg-[#e7eee3]"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d={d}/></svg></button>)}
+    </div>
     {status!=='ready' && <p role="status" className="absolute inset-x-3 bottom-3 w-fit rounded bg-paper px-3 py-2 text-sm font-semibold">{status==='loading' ? 'Memuat model 3D…' : 'Model 3D tidak dapat ditampilkan di perangkat ini.'}</p>}
   </div>
 }

@@ -1,18 +1,24 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import shp from 'shpjs'
+import { Kawasan, CeritaPeta, CardStack, TopBar, CtaBar, Reveal } from './Sections'
 
+const satellite = { version: 8 as const, sources: { sat: { type: 'raster' as const, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' } }, layers: [{ id: 'sat', type: 'raster' as const, source: 'sat' }] }
 const GlbPreview = lazy(()=>import('./GlbPreview'))
 const referencePond = { file:'kolam-retensi-lelejae.glb', name:'Kolam Retensi Lelejae' }
 const tpsModel = { file:'tps3r.glb', name:'TPS3R', shared:true }
+const kolamModel = { ...referencePond, shared:true }
 const facilityModels: Record<string,{file:string;name:string;shared?:boolean}> = {
   'IPAM Rencana Bulu Taba': { file:'ipam-bulu-taba.glb', name:'IPAM Rencana Bulu Taba' },
   IPLT: { file:'iplt-sarudu-baras.glb', name:'IPLT Sarudu–Baras' },
   'TPS3R 1': tpsModel,
   'TPS3R 2': tpsModel,
+  'Bank Sampah 3': { file:'bank-sampah-3.glb', name:'Bank Sampah 3' },
+  'Kolam Retensi Sumber Sari': kolamModel,
+  'Kolam Retensi Karave': kolamModel,
+  'Kolam Retensi Balanti': kolamModel,
 }
 
 type Point = [number, number]
@@ -48,7 +54,7 @@ const sourcePoints: [string, number, number, number][] = [
 const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
   id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[Math.min(symbol,4)],
   area: '5 Aspek', description: facilityModels[name]?.shared
-    ? 'Model referensi TPS3R digunakan pada kedua titik. File tidak menyebut lokasi TPS3R 1 atau TPS3R 2.'
+    ? 'Model referensi dipakai bersama oleh beberapa titik sejenis; file tidak menyebut titik mana yang dimaksud.'
     : facilityModels[name] ? 'Model GLB dari lampiran ditampilkan di panel pratinjau.' : 'Belum ada model 3D yang terhubung ke titik ini.',
   volumes: [],
 }))
@@ -61,20 +67,6 @@ function pointExtent(entries: Place[]) {
 const region = pointExtent(places)
 const initialCenter: Point = [(region.east+region.west)/2,(region.north+region.south)/2]
 const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]'
-const snapshots = [
-  { file: 'kawasan-1', label: 'Jalan permukiman', alt: 'Ilustrasi jalan permukiman dengan pepohonan tropis' },
-  { file: 'kawasan-2', label: 'Hasil kebun', alt: 'Ilustrasi tangan petani memegang tandan buah sawit' },
-  { file: 'kawasan-3', label: 'Barisan perkebunan', alt: 'Ilustrasi barisan pepohonan di perkebunan tropis dari udara' },
-  { file: 'kawasan-5', label: 'Tepian sungai', alt: 'Ilustrasi aliran air dan vegetasi di tepian sungai' },
-]
-const photoStrip = [
-  { file: 'sarudu-baras', label: 'Bentang kawasan', alt: 'Ilustrasi lanskap sungai dan perkebunan yang terinspirasi dari Sulawesi Barat', wide: true },
-  { file: 'kawasan-0', label: 'Kelokan sungai', alt: 'Ilustrasi sungai berkelok di antara pepohonan dan perkebunan', wide: true },
-  { file: 'kawasan-4', label: 'Kaki perbukitan', alt: 'Ilustrasi permukiman dan lahan terbuka di kaki perbukitan', wide: false, delay: 180 },
-  ...snapshots.map((photo,i)=>({ ...photo, wide:false, delay:300+i*100 })),
-]
-type GalleryPhoto = { file: string; alt: string }
-const PhotoPreviewContext = createContext<(photo: GalleryPhoto) => void>(()=>{})
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
@@ -103,87 +95,40 @@ function Brand() {
 }
 
 function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 id={id} className="flex items-center gap-2.5 text-sm font-extrabold tracking-[.15em] uppercase"><span aria-hidden="true" className="h-[3px] w-6 shrink-0 bg-flame" />{children}</h2>
+  return <h2 id={id} className="font-serif text-[clamp(34px,5vw,68px)] leading-[1.08] font-light tracking-[-.01em]">{children}</h2>
 }
 
-const cropArtwork = {
-  padi: <>
-    <path d="M13 29c7-6 9-13 8-22M13 29c1-5 0-8-4-11m5 10c3-3 7-4 10-4"/>
-    <path d="M21 8c-3-1-4-3-3-6 3 1 4 3 3 6Zm0 5c0-3 2-5 5-5 0 3-2 5-5 5Zm-1 4c-3-1-5-3-4-6 3 1 5 3 4 6Zm-2 4c1-3 4-4 7-4-1 3-4 5-7 4Z"/>
-  </>,
-  jagung: <>
-    <path d="M10 17v-5a6 6 0 0 1 12 0v5m-8-8v12m4-12v12m-8-8h12m-10 4h8"/>
-    <path d="M16 29c-6-3-9-7-9-14 4 2 7 5 9 10 2-5 5-8 9-10 0 7-3 11-9 14Z"/>
-  </>,
-  kakao: <>
-    <path d="M17 9c0-3 3-5 6-5m-4 3c3-4 7-4 10-2-3 4-6 5-10 2Z"/>
-    <path d="M18 8c5 3 7 8 4 13-3 5-8 7-13 7-2-4-2-10 1-14 2-4 5-5 8-6Z"/>
-    <path d="M17 10c1 6-2 13-8 18m11-17c1 7-4 14-11 17"/>
-  </>,
-  kelapa: <>
-    <path d="M10 28c4-4 7-8 8-12m-3 12c3-4 5-8 6-12m-11 12h5"/>
-    <path d="M20 11C14 6 9 8 6 12c5-1 8 0 11 2-4 0-6 2-7 6 4-3 7-3 10-5 2 2 4 4 4 7 3-4 2-7-1-9 3 0 5 2 7 4 0-5-3-8-8-7 0-3 2-5 4-7-4 0-6 3-6 8Z"/>
-  </>,
+function ModelDialog({ place, onClose }: { place: Place | null; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const model = place ? facilityModels[place.name] : undefined
+  useEffect(() => {
+    const el = dialog.current
+    if (!place || !el) return
+    document.body.style.overflow = 'hidden'
+    if (!el.open) el.showModal()
+    return () => { document.body.style.overflow = '' }
+  }, [place])
+  return <dialog ref={dialog} aria-labelledby="model-title" onClose={onClose} onClick={event=>{if(event.target===dialog.current) dialog.current?.close()}} className="m-auto h-[88svh] w-[min(1100px,94vw)] max-w-none overflow-hidden rounded-2xl bg-paper p-0 text-forest shadow-2xl backdrop:bg-black/60">
+    {place && model && <div className="flex h-full flex-col">
+      <div className="flex items-start justify-between gap-4 px-5 py-4 sm:px-8">
+        <div>
+          <p className="text-xs font-semibold tracking-[.2em] text-flame uppercase">{place.category}</p>
+          <h2 id="model-title" className="mt-1 font-serif text-3xl leading-tight font-light sm:text-4xl">{place.name}</h2>
+          {model.shared && <p className="mt-1 text-sm text-moss">Model referensi, dipakai bersama titik sejenis.</p>}
+        </div>
+        <button type="button" autoFocus onClick={()=>dialog.current?.close()} aria-label="Tutup pratinjau 3D" className="grid size-11 shrink-0 place-items-center rounded-full border border-forest/25 hover:bg-forest/10"><Icon name="close"/></button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col border-y border-forest/15">
+        <Suspense fallback={<p role="status" className="p-4 text-sm font-semibold">Memuat penampil 3D…</p>}>
+          <GlbPreview key={model.file} file={model.file} name={model.name}/>
+        </Suspense>
+      </div>
+      <p className="px-5 py-3 text-xs text-moss sm:px-8">Seret untuk memutar, scroll atau cubit dua jari untuk zoom, geser dua jari untuk menggeser.</p>
+    </div>}
+  </dialog>
 }
 
-const cropScatter = {
-  profile: [
-    ['padi', 'right-[-1%] top-[4%] size-28 rotate-[26deg] sm:right-[5%] sm:size-40'],
-    ['jagung', 'bottom-[-8%] right-[24%] size-21 -rotate-[31deg] sm:bottom-[7%] sm:size-28'],
-  ],
-  gallery: [
-    ['kakao', 'left-[32%] top-0 size-24 rotate-[38deg] sm:left-[42%] sm:size-32'],
-    ['padi', 'right-[6%] top-[-4%] size-16 -rotate-[17deg]'],
-  ],
-  footer: [
-    ['kelapa', 'right-[12%] top-[4%] size-32 -rotate-[21deg] sm:right-[17%] sm:size-40'],
-    ['kakao', 'bottom-[-19%] left-[36%] size-20 rotate-[29deg]'],
-  ],
-} as const
-
-function CropBackdrop({ area }: { area: keyof typeof cropScatter }) {
-  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden text-black opacity-[.14]">
-    {cropScatter[area].map(([crop,position])=>
-      <svg key={crop} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth=".85" strokeLinecap="round" strokeLinejoin="round" className={`absolute ${position}`}>{cropArtwork[crop]}</svg>
-    )}
-  </div>
-}
-
-function Model({ place, angle }: { place: Place; angle: number }) {
-  const geometry = useMemo(() => {
-    const pts = place.volumes.flatMap(v => v.rings.flat())
-    const bounds = pts.reduce((b,[x,y]) => [Math.min(b[0],x), Math.max(b[1],x), Math.min(b[2],y), Math.max(b[3],y)], [Infinity,-Infinity,Infinity,-Infinity])
-    const cx = (bounds[0]+bounds[1])/2, cy = (bounds[2]+bounds[3])/2
-    const h = Math.max(...place.volumes.map(v=>v.height))
-    const scale = Math.min(155 / Math.max(1, Math.hypot(bounds[1]-bounds[0],bounds[3]-bounds[2])), 112 / Math.max(1,h))
-    const rad = angle * Math.PI / 180
-    const rotate = ([x,y]: Point) => [(x-cx)*Math.cos(rad)-(y-cy)*Math.sin(rad), (x-cx)*Math.sin(rad)+(y-cy)*Math.cos(rad)]
-    const project = (point: Point,z: number) => { const [x,y]=rotate(point); return [150+x*scale, 114+(y*.46-z)*scale+h*scale/2] }
-    const path = (pts: number[][]) => `M${pts.map(p=>p.join(',')).join('L')}Z`
-    const faces = place.volumes.flatMap(v => {
-      const top = v.rings.map(r => path(r.map(p=>project(p,v.height)))).join(' ')
-      const sides = v.rings.flatMap((ring, i) => ring.map((a,j) => {
-        const b = ring[(j+1)%ring.length]
-        const [ax,ay]=rotate(a), [bx,by]=rotate(b)
-        const d = [project(a,v.base),project(b,v.base),project(b,v.height),project(a,v.height)]
-        return { path: path(d), depth: (ay+by)/2+i*.001, color: bx > ax ? '#8b8b89' : '#575755' }
-      }))
-      return [{ height:v.height, base:v.base, sides, top }]
-    }).sort((a,b)=>a.base-b.base)
-    return faces
-  }, [angle,place])
-  return <div className="relative min-h-[300px] flex-1 overflow-hidden bg-[#eeeeec] bg-[radial-gradient(circle,#b7b7b3_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
-      <svg viewBox="0 0 300 214" className="absolute inset-0 size-full" role="img" aria-label={`Pratinjau tiga dimensi ${place.name}`}>
-        <path d="m33 141 117-52 117 52-117 52Z" fill="#ddddd9" stroke="#ababaa"/><path d="M91 115l117 52m0-52L91 167M62 128l117 52M238 128l-117 52M121 102l117 52m-59-52L62 154" stroke="#bfbfbc"/>
-        {geometry.map((item,i) => <g key={i} stroke="#383837" strokeWidth=".65" strokeLinejoin="round">
-          {item.sides.sort((a,b)=>a.depth-b.depth).map((f,j)=><path key={j} d={f.path} fill={f.color}/>)}
-          {item.top && <path d={item.top} fill="#c9c9c5" fillRule="evenodd"/>}
-        </g>)}
-      </svg>
-  </div>
-}
-
-function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angle: number; onRotate: (angle: number) => void; onClose: () => void }) {
+function LandmarkPopup({ place, onClose }: { place: Place; onClose: () => void }) {
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => { closeButton.current?.focus({ preventScroll: true }) }, [place.id])
   return <div id="landmark-popup" role="dialog" aria-labelledby="landmark-popup-title" onKeyDown={event=>{
@@ -194,20 +139,6 @@ function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angl
     <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 text-2xl leading-tight font-bold tracking-tight">{place.name}</h3>
     <p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{place.description}</p>
     <p className="mt-2 text-sm font-semibold tabular-nums text-moss">{place.position[1].toFixed(6)}° lintang, {place.position[0].toFixed(6)}° bujur</p>
-    {(place.volumes.length>0 || facilityModels[place.name]) && <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
-      <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 min-w-0 flex-1 cursor-ew-resize accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>onRotate(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
-      <button type="button" onClick={()=>onRotate(35)} aria-label="Reset rotasi" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-forest/10"><Icon name="rotate" size={16}/></button>
-    </div>}
-  </div>
-}
-
-function PointPreview({ place }: { place: Place }) {
-  return <div role="img" aria-label={`Penanda ${place.name}; model 3D tidak tersedia`} className="relative min-h-[300px] flex-1 bg-[#eeeeec] bg-[radial-gradient(circle,#b7b7b3_1px,transparent_1px)] bg-size-[14px_14px] lg:min-h-0">
-    <svg aria-hidden="true" viewBox="0 0 300 214" className="absolute inset-0 size-full">
-      <path d="m38 141 112-47 112 47-112 47Z" fill="#ddd" stroke="#aaa"/>
-      <ellipse cx="150" cy="139" rx="25" ry="9" fill="#c2c2c0"/>
-      <g transform="translate(109 58) scale(3.4)" fill={markerColors[place.category]} stroke="#fff" strokeWidth=".6"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5" fill="#fff"/></g>
-    </svg>
   </div>
 }
 
@@ -230,7 +161,7 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
     let map: LibreMap | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      map = new maplibre.Map({ container: host.current, style: 'https://tiles.openfreemap.org/styles/positron', center: initialCenter, zoom: 10.8, pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, scrollZoom: false, attributionControl: { compact: true } })
+      map = new maplibre.Map({ container: host.current, style: satellite, center: initialCenter, zoom: 10.8, pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, scrollZoom: false, attributionControl: { compact: true } })
       instance.current = map
       map.touchZoomRotate.disableRotation()
       timer = setTimeout(()=>setFailed(true), 14000)
@@ -250,10 +181,11 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
     const all = visible.some(p=>p.imported) ? visible : places
     fit(instance.current,all)
   }, [ready, visible])
+  const picked = useRef(false)
   useEffect(() => {
-    if (ready && selectedPlace && instance.current && !instance.current.getBounds().contains(selectedPlace.position)) {
-      instance.current.jumpTo({ center: selectedPlace.position })
-    }
+    const map = instance.current
+    if (!ready || !map || !selectedPlace || !picked.current) return
+    map.flyTo({ center: selectedPlace.position, zoom: Math.max(map.getZoom(), 13), speed: .8, curve: 1.3, essential: false })
   }, [ready, selectedPlace])
   useEffect(() => {
     const map = instance.current
@@ -269,7 +201,7 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
       dot.className = 'grid size-8 place-items-center rounded-full border-2 border-white font-sans text-xs font-extrabold text-white shadow-md'
       dot.textContent = p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')
       el.append(dot)
-      el.onclick = ()=>pick.current(p.id,el)
+      el.onclick = ()=>{ picked.current = true; pick.current(p.id,el) }
       markerButtons.current.set(p.id,el)
       return new maplibre.Marker({element:el}).setLngLat(p.position).addTo(map)
     })
@@ -286,10 +218,10 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
   }, [selected, detailsId, visible, ready])
 
   const fallbackRegion = visible.some(p=>p.imported) ? pointExtent(visible) : region
-  return <div className="relative min-h-[390px] overflow-hidden bg-[#eeeeec] lg:min-h-[490px]">
+  return <div className="relative min-h-[480px] overflow-hidden bg-[#eeeeec] lg:min-h-[640px]">
     <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,#d6d6d3_1px,transparent_1px),linear-gradient(to_bottom,#d6d6d3_1px,transparent_1px)] bg-size-[32px_32px]" />
     <div ref={host} aria-label="Peta interaktif 2D titik 5 Aspek" className={`absolute inset-0 ${ready ? '' : 'invisible'}`}/>
-    {!ready && visible.map(p=><button key={p.id} onClick={event=>onPick(p.id,event.currentTarget)} aria-label={p.name} aria-haspopup="dialog" aria-expanded={detailsId===p.id} aria-pressed={p.id===selected} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left:`${(p.position[0]-fallbackRegion.west)/(fallbackRegion.east-fallbackRegion.west)*100}%`,top:`${(fallbackRegion.north-p.position[1])/(fallbackRegion.north-fallbackRegion.south)*100}%`}}><span style={{background:markerColors[p.category]}} className={`grid size-8 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-md ${p.id===selected ? 'ring-2 ring-forest ring-offset-1' : ''}`}>{p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')}</span></button>)}
+    {!ready && visible.map(p=><button key={p.id} onClick={event=>{ picked.current = true; onPick(p.id,event.currentTarget) }} aria-label={p.name} aria-haspopup="dialog" aria-expanded={detailsId===p.id} aria-pressed={p.id===selected} className="absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{left:`${(p.position[0]-fallbackRegion.west)/(fallbackRegion.east-fallbackRegion.west)*100}%`,top:`${(fallbackRegion.north-p.position[1])/(fallbackRegion.north-fallbackRegion.south)*100}%`}}><span style={{background:markerColors[p.category]}} className={`grid size-8 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white shadow-md ${p.id===selected ? 'ring-2 ring-forest ring-offset-1' : ''}`}>{p.imported ? 'S' : String(places.indexOf(p)+1).padStart(2,'0')}</span></button>)}
     <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-extrabold tracking-widest shadow-sm"><span className="size-2 rounded-full bg-[#39795c]"/> {ready ? 'PETA 2D' : failed ? 'PETA SKEMATIS' : 'MEMUAT PETA 2D'}</span>
     {ready && <div className="absolute right-3 top-3 grid overflow-hidden rounded-lg border border-forest/15 bg-white shadow-sm">
       {[['plus','Perbesar',()=>instance.current?.zoomIn({duration:0})],['minus','Perkecil',()=>instance.current?.zoomOut({duration:0})],['target','Atur ulang tampilan peta',()=>{if(instance.current) fit(instance.current,visible.some(p=>p.imported)?visible:places)}]].map(([icon,label,action])=><button key={String(icon)} aria-label={String(label)} onClick={action as ()=>void} className="grid size-11 place-items-center border-b border-forest/10 last:border-0 hover:bg-[#e7eee3]"><Icon name={String(icon)} size={17}/></button>)}
@@ -299,235 +231,19 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
   </div>
 }
 
-function importPlaces(data: unknown): Place[] {
-  type RawFeature = { properties?: Record<string,unknown>; geometry?: { type: string; coordinates: unknown } }
-  const layers = (Array.isArray(data) ? data : [data]) as {features?: RawFeature[]}[]
-  return layers.flatMap(layer=>layer.features || []).slice(0,100).flatMap((feature,i) => {
-    const geo = feature.geometry
-    if (!geo || !['Polygon','MultiPolygon'].includes(geo.type)) return []
-    const polys = (geo.type==='Polygon' ? [geo.coordinates] : geo.coordinates) as Point[][][]
-    if (!Array.isArray(polys)) return []
-    const points = polys.flat(2)
-    if (!points.length || points.some(p=>!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>180||Math.abs(p[1])>90)) return []
-    let minX=180, maxX=-180, minY=90, maxY=-90
-    points.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)})
-    const position: Point = [(minX+maxX)/2,(minY+maxY)/2]
-    const props = Object.fromEntries(Object.entries(feature.properties || {}).map(([key,value])=>[key.toLowerCase(),value]))
-    const height = Number(props.height ?? props.tinggi ?? props['building:height'])
-    const levels = Number(props.levels ?? props.lantai ?? props['building:levels'])
-    const known = (Number.isFinite(height) && height>0) || (Number.isFinite(levels)&&levels>0)
-    const meters = height>0 && Number.isFinite(height) ? height : levels>0 && Number.isFinite(levels) ? levels*3 : 10
-    const volumes = polys.flatMap(poly=>{
-      const rings = poly.filter(r=>r.length>=4).map(r=>r.slice(0,-1).map(([x,y]): Point=>[(x-position[0])*111320*Math.cos(position[1]*Math.PI/180),(position[1]-y)*110574]))
-      return rings.length ? [{ rings, base:0, height:meters }] : []
-    })
-    if (!volumes.length) return []
-    return [{id:`shp-${i}`,name:String(props.nama ?? props.name ?? `Bangunan ${i+1}`).slice(0,100), position, category:'Impor', area:'Shapefile lokal', description:known ? `Bentuk diekstrusi dari poligon dengan tinggi ${meters} m${!(height>0) ? ' (estimasi dari jumlah lantai)' : ''}.` : 'Bentuk diekstrusi dari poligon. Tinggi menggunakan asumsi 10 m karena atribut tinggi tidak tersedia.', volumes, imported:true}]
-  })
-}
-
-function playPhotoMotion(frame: HTMLDivElement | null, delay: number) {
-  if (!frame || typeof frame.animate !== 'function') return
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  if (reducedMotion.matches || frame.getAnimations().some(animation=>animation.playState==='running')) return
-
-  const animation = frame.animate([
-    { transform: 'translateY(0)', easing: 'ease-in-out' },
-    { transform: 'translateY(-6px)', offset: .48, easing: 'ease-in-out' },
-    { transform: 'translateY(0)' },
-  ], { duration: 1450, delay })
-  const onPreferenceChange = () => { if (reducedMotion.matches) animation.cancel() }
-  const cleanup = () => reducedMotion.removeEventListener('change', onPreferenceChange)
-  reducedMotion.addEventListener('change', onPreferenceChange)
-  animation.addEventListener('finish', cleanup, { once: true })
-  animation.addEventListener('cancel', cleanup, { once: true })
-}
-
-function Photo({ file, alt, className = '', imageClass = '', priority = false, motionDelay, children }: GalleryPhoto & { className?: string; imageClass?: string; priority?: boolean; motionDelay?: number; children?: ReactNode }) {
-  const [failed, setFailed] = useState(false)
-  const frame = useRef<HTMLDivElement>(null)
-  const openPreview = useContext(PhotoPreviewContext)
-  useEffect(() => {
-    if (motionDelay === undefined || !frame.current || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(entries=>{
-      if (!entries.some(entry=>entry.isIntersecting && entry.intersectionRatio >= .32)) return
-      playPhotoMotion(frame.current, motionDelay)
-      observer.disconnect()
-    }, { threshold: .32 })
-    observer.observe(frame.current)
-    return () => observer.disconnect()
-  }, [motionDelay])
-
-  return <div ref={frame} className={`relative isolate overflow-hidden bg-forest ${className}`}>
-    {failed ? <div role="img" aria-label={alt} className="absolute inset-0 -z-10 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#626262,#222_68%)] text-paper"><Icon name="pin" size={30}/></div> :
-      <img src={`/images/${file}.webp`} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" onError={()=>setFailed(true)} className={`absolute inset-0 -z-10 size-full object-cover ${imageClass}`}/>}
-    <button type="button" aria-haspopup="dialog" aria-label={`Lihat foto layar penuh: ${alt}`} onClick={event=>{
-      event.currentTarget.focus({ preventScroll: true })
-      openPreview({ file, alt })
-    }} className="group/preview absolute inset-0 z-10 cursor-zoom-in focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset">
-      <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-forest/85 text-white group-hover/preview:bg-forest sm:right-3 sm:top-3 sm:size-9"><Icon name="expand" size={16}/></span>
-    </button>
-    {children}
-  </div>
-}
-
-function PhotoPreview({ photo, onClose }: { photo: GalleryPhoto | null; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const modal = dialog.current
-    if (!photo || !modal) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    setFailed(false)
-    if (!modal.open) modal.showModal()
-    return () => { document.body.style.overflow = previousOverflow }
-  }, [photo])
-
-  return <dialog ref={dialog} aria-labelledby="photo-preview-title" onClose={onClose} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-forest text-paper backdrop:bg-forest">
-    <div className="flex h-full flex-col">
-      <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 px-3 py-2 sm:px-6">
-        <h2 id="photo-preview-title" className="text-sm font-bold">{photo?.alt ?? 'Pratinjau foto'}</h2>
-        <button type="button" autoFocus aria-label="Tutup pratinjau foto" onClick={()=>dialog.current?.close()} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/45 hover:bg-white/15"><Icon name="close"/></button>
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-2 sm:p-4" onClick={event=>{if(event.target===event.currentTarget) dialog.current?.close()}}>
-        {photo && (failed ? <p role="status" className="p-4 text-center font-bold">Foto tidak dapat ditampilkan.</p> : <img src={`/images/${photo.file}.webp`} alt={photo.alt} onError={()=>setFailed(true)} className="max-h-full max-w-full object-contain"/>)}
-      </div>
-    </div>
-  </dialog>
-}
-
-const heroVideo = {url:'/videos/hero-720.webm', name:'hero-720.webm'}
-
 function VideoStage() {
-  const input = useRef<HTMLInputElement>(null)
-  const player = useRef<HTMLVideoElement>(null)
-  const startedSource = useRef<string | null>(null)
-  const [video, setVideo] = useState<{url:string; name:string} | null>(heroVideo)
-  const [error, setError] = useState('')
-  const [posterFailed, setPosterFailed] = useState(false)
-  const [posterReady, setPosterReady] = useState(false)
-  const [readyVideo, setReadyVideo] = useState<string | null>(null)
-  const [playing, setPlaying] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [revealedSource, setRevealedSource] = useState<string | null>(null)
-  const source = video?.url ?? 'poster'
-  const isLocal = video?.url.startsWith('blob:') ?? false
-  const ready = video ? readyVideo===video.url : posterReady || posterFailed
-  const showTitle = scrolled || revealedSource===source
-
-  useEffect(() => () => { if (video?.url.startsWith('blob:')) URL.revokeObjectURL(video.url) }, [video])
-
-  useEffect(() => {
-    function revealOnScroll() {
-      if (window.scrollY < 12) return
-      setScrolled(true)
-      window.removeEventListener('scroll', revealOnScroll)
-    }
-    window.addEventListener('scroll', revealOnScroll, { passive:true })
-    revealOnScroll()
-    return () => window.removeEventListener('scroll', revealOnScroll)
-  }, [])
-
-  useEffect(() => {
-    if (!ready || scrolled) return
-    const timer = window.setTimeout(()=>setRevealedSource(source),5000)
-    return () => window.clearTimeout(timer)
-  }, [ready, scrolled, source])
-
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    function respectMotion() {
-      if (preference.matches) player.current?.pause()
-    }
-    preference.addEventListener('change',respectMotion)
-    return () => preference.removeEventListener('change',respectMotion)
-  }, [])
-
-  function choose(file?: File) {
-    if (!file) return
-    if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
-      setError('Pilih berkas video, misalnya MP4 atau WebM.')
-      return
-    }
-    setError('')
-    setPlaying(false)
-    setRevealedSource(null)
-    setVideo({url:URL.createObjectURL(file),name:file.name})
-  }
-
-  function togglePlayback() {
-    const element = player.current
-    if (!element) return
-    if (element.paused) void element.play().catch(()=>setError('Video belum bisa diputar. Coba lagi.'))
-    else element.pause()
-  }
-
-  return <section id="hero-video" aria-labelledby="hero-title" className="relative isolate grid min-h-[max(100svh,330px)] grid-rows-[1fr_auto] overflow-hidden bg-forest text-paper">
-    <input ref={input} type="file" hidden accept="video/*,.mp4,.webm,.mov,.m4v" onChange={event=>{
-      choose(event.currentTarget.files?.[0])
-      event.currentTarget.value = ''
-    }}/>
-    {!posterFailed && <img src="/videos/hero-poster.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover"/>}
-    {video && <video ref={player} key={video.url} playsInline muted loop preload="auto" src={video.url} aria-hidden="true" onCanPlay={event=>{
-        setReadyVideo(video.url)
-        if (startedSource.current===video.url) return
-        startedSource.current = video.url
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) void event.currentTarget.play().catch(()=>{})
-      }} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>{
-        setError(isLocal ? 'Video lokal tidak bisa diputar. Kembali ke video utama.' : 'Video tidak bisa diputar. Menampilkan gambar sampul.')
-        setPlaying(false)
-        setReadyVideo(null)
-        startedSource.current = null
-        setVideo(isLocal ? heroVideo : null)
-      }} className={`absolute inset-0 -z-20 size-full object-cover ${ready ? 'opacity-100' : 'opacity-0'}`}/>}
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-black/[.58] motion-safe:transition-opacity motion-safe:duration-700 ${showTitle ? 'opacity-100' : 'opacity-0'}`}/>
-    <div className={`self-center px-11 pt-12 text-center motion-safe:transition-[opacity,translate] motion-safe:duration-700 sm:px-16 ${showTitle ? 'translate-y-0 opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}>
-      <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[.12em] uppercase"><span className="h-px w-4 bg-current"/> Sulawesi Barat, Indonesia <span className="h-px w-4 bg-current"/></p>
-      <h1 id="hero-title" className="mt-3 text-[clamp(38px,10vw,146px)] leading-[.93] font-extrabold tracking-[-.075em]">Sarudu–Baras.</h1>
-      <p className="mt-4 text-[clamp(16px,2.3vw,32px)] leading-tight font-semibold tracking-tight">Pasangkayu, dahulu Mamuju Utara</p>
+  const [ready, setReady] = useState(false)
+  return <section id="hero-video" aria-labelledby="hero-title" className="relative isolate flex min-h-[max(100svh,420px)] items-end overflow-hidden bg-forest text-white">
+    <img src="/videos/hero-poster.webp" alt="" fetchPriority="high" className="absolute inset-0 -z-30 size-full object-cover" />
+    <video autoPlay muted loop playsInline preload="auto" src="/videos/hero-720.webm" aria-hidden="true" onCanPlay={event=>{
+      setReady(true)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) event.currentTarget.pause()
+    }} className={`absolute inset-0 -z-20 size-full object-cover motion-safe:transition-opacity motion-safe:duration-[1500ms] ${ready ? 'opacity-100' : 'opacity-0'}`} />
+    <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/15 to-black/30" />
+    <div className="w-full px-6 pb-24 sm:px-12 lg:px-[72px]">
+      <h1 id="hero-title" className="max-w-4xl font-serif text-[clamp(52px,9vw,150px)] leading-[.98] font-light tracking-[-.015em] motion-safe:animate-[rise_1.4s_ease-out_both]">Sarudu <em className="font-light">&amp; Baras</em></h1>
     </div>
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-linear-to-t from-black/85 to-transparent px-5 pb-5 pt-12 pr-12 sm:px-10 sm:pr-16 lg:px-14">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={()=>input.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black"><Icon name="video" size={17}/> Coba video lokal</button>
-          {video && <>
-            <button type="button" disabled={!ready} onClick={togglePlayback} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black disabled:cursor-wait">{playing ? 'Jeda' : 'Putar'}</button>
-            {isLocal && <button type="button" onClick={()=>{setReadyVideo(null);setVideo(heroVideo);setPlaying(false);setError('');startedSource.current=null}} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black">Kembali ke video utama</button>}
-          </>}
-        </div>
-        {(error || (video && (!ready || isLocal))) && <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (!ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.')}</p>}
-      </div>
-      <a href="#peta" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Buka peta kawasan <Icon name="down" size={16}/></a>
-    </div>
-  </section>
-}
-
-function PhotoGallery() {
-  const [hovered, setHovered] = useState<number | null>(null)
-  const [focused, setFocused] = useState<number | null>(null)
-  const expanded = hovered ?? focused ?? 0
-  return <section id="galeri" tabIndex={-1} aria-labelledby="gallery-title" className={`${shell} relative isolate scroll-mt-4 pt-12 sm:pt-20`}>
-    <CropBackdrop area="gallery" />
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
-      <SectionHeading id="gallery-title">Galeri / Ilustrasi</SectionHeading>
-      <p className="max-w-sm text-sm leading-relaxed font-medium text-moss">Visual ilustratif, bukan dokumentasi lapangan. Pilih gambar untuk melihatnya dalam layar penuh.</p>
-    </div>
-    <div onPointerLeave={()=>setHovered(null)} className="isolate grid grid-cols-2 lg:flex lg:h-[clamp(320px,36vw,500px)] lg:[container-type:inline-size]">
-      {photoStrip.map((photo,i)=>{
-        const isExpanded = i===expanded
-        return <figure key={photo.file} onPointerEnter={event=>{if(event.pointerType==='mouse') setHovered(i)}} onFocus={()=>setFocused(i)} onBlur={()=>setFocused(null)} className={`relative min-w-0 lg:basis-0 motion-safe:lg:transition-[flex-grow] motion-safe:lg:duration-500 motion-safe:lg:ease-out ${isExpanded ? 'lg:z-10 lg:grow-[4.8]' : 'lg:grow'} ${photo.wide ? 'col-span-2' : ''} ${i>0 ? '-mt-0.5 lg:mt-0 lg:-ml-1' : ''} ${i>1 && i%2===1 ? '-ml-0.5' : ''}`}>
-          <Photo file={photo.file} alt={photo.alt} motionDelay={'delay' in photo ? photo.delay : undefined} imageClass="lg:right-auto lg:left-1/2 lg:w-[47cqw] lg:max-w-none lg:-translate-x-1/2" className={`rounded-[3px] shadow-[0_0_1px_rgba(0,0,0,.22),-2px_0_5px_rgba(0,0,0,.17),0_-1px_4px_rgba(0,0,0,.12)] lg:h-full lg:aspect-auto ${photo.wide ? 'aspect-video' : 'aspect-[1.15]'}`}>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-paper">
-              <span className="text-xs font-bold tracking-widest tabular-nums">{String(i+1).padStart(2,'0')}</span>
-              <span className={`mt-1 block text-sm leading-tight font-semibold ${isExpanded ? '' : 'lg:hidden'}`}>{photo.label}</span>
-            </div>
-          </Photo>
-          <figcaption className="sr-only">{photo.label}</figcaption>
-        </figure>
-      })}
-    </div>
+    <a href="#kawasan" aria-label="Gulir ke bawah" className="absolute bottom-14 right-6 flex items-center gap-3 text-xs font-semibold tracking-[.2em] uppercase sm:right-12 lg:right-[72px]">Gulir <span aria-hidden="true" className="h-10 w-px origin-top bg-white motion-safe:animate-[grow_2s_ease-in-out_infinite]"/></a>
   </section>
 }
 
@@ -562,181 +278,57 @@ function CreatorSection() {
   </section>
 }
 
-const sectionLinks = [
-  { id: 'beranda', label: 'Beranda' },
-  { id: 'profil', label: 'Profil Kawasan' },
-  { id: 'peta', label: 'Peta Interaktif' },
-  { id: 'galeri', label: 'Galeri' },
-  { id: 'kreator', label: 'Pembuat Website' },
-] as const
-
-function SectionRail() {
-  const [active, setActive] = useState<(typeof sectionLinks)[number]['id']>('beranda')
-  const [overVideo, setOverVideo] = useState(true)
-
-  useEffect(() => {
-    let frame: number | null = null
-    const targets = sectionLinks.map(({id})=>({id, element:document.getElementById(id)}))
-    const hero = document.getElementById('hero-video')
-    function update() {
-      frame = null
-      const readingLine = Math.min(240, window.innerHeight * .32)
-      let current: (typeof sectionLinks)[number]['id'] = 'beranda'
-      for (const {id,element} of targets) {
-        if (element && element.getBoundingClientRect().top <= readingLine) current = id
-      }
-      const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
-      setActive(atBottom ? 'kreator' : current)
-      setOverVideo((hero?.getBoundingClientRect().bottom ?? 0) > window.innerHeight / 2)
-    }
-    function queueUpdate() {
-      if (frame === null) frame = window.requestAnimationFrame(update)
-    }
-    window.addEventListener('scroll', queueUpdate, { passive: true })
-    window.addEventListener('resize', queueUpdate)
-    const layoutObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(queueUpdate)
-    layoutObserver?.observe(document.body)
-    update()
-    return () => {
-      window.removeEventListener('scroll', queueUpdate)
-      window.removeEventListener('resize', queueUpdate)
-      layoutObserver?.disconnect()
-      if (frame !== null) window.cancelAnimationFrame(frame)
-    }
-  }, [])
-
-  return <nav aria-label="Navigasi bagian" className="fixed right-1 top-1/2 z-30 -translate-y-1/2 sm:right-3">
-    <ul className={`grid ${overVideo ? 'text-white' : 'text-forest'}`}>
-      {sectionLinks.map(({id,label})=><li key={id}>
-        <a href={`#${id}`} aria-label={label} aria-current={id===active ? 'location' : undefined} className="group relative flex size-11 items-center justify-end rounded px-2.5 focus-visible:outline-offset-[-3px]">
-          <span aria-hidden="true" className={`h-0.5 rounded-full bg-current motion-safe:transition-[width] motion-safe:duration-200 ${overVideo ? 'shadow-[0_0_0_1px_#222a]' : 'shadow-[0_0_0_1px_#fff]' } ${id===active ? 'w-7' : 'w-3.5 group-hover:w-5 group-focus-visible:w-5'}`}/>
-          <span aria-hidden="true" className="pointer-events-none absolute right-full mr-1 whitespace-nowrap rounded bg-forest px-3 py-1.5 text-sm font-semibold text-paper opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>
-        </a>
-      </li>)}
-    </ul>
-  </nav>
-}
-
 export default function App() {
   const [filter,setFilter] = useState<Filter>('Semua')
   const [selected,setSelected] = useState(places[0].id)
-  const [imported,setImported] = useState<Place[]>([])
-  const [status,setStatus] = useState('')
-  const [loading,setLoading] = useState(false)
-  const [preview, setPreview] = useState<GalleryPhoto | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
-  const [angle, setAngle] = useState(35)
-  const [showReference, setShowReference] = useState(false)
+  const [modelId, setModelId] = useState<string | null>(null)
   const landmarkTrigger = useRef<HTMLButtonElement | null>(null)
-  const upload = useRef<HTMLInputElement>(null)
-  const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
+  const visible = useMemo(()=>places.filter(p=>filter==='Semua' || p.category===filter),[filter])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
   const detailedPlace = visible.find(place=>place.id===detailsId)
-  const glb = showReference ? referencePond : active ? facilityModels[active.name] : undefined
 
-  function selectLandmark(id: string) {
-    setSelected(id)
-    setAngle(35)
-    setDetailsId(null)
-    setShowReference(false)
-  }
-
-  async function loadFile(file?: File) {
-    if (!file) return
-    if (!file.name.toLowerCase().endsWith('.zip') || file.size > 15*1024*1024) {
-      setStatus('Pilih file shapefile dalam ZIP berukuran maksimal 15 MB.')
-      return
-    }
-    setLoading(true)
-    setStatus('Membaca shapefile…')
-    try {
-      const results = importPlaces(await shp(await file.arrayBuffer()))
-      if (!results.length) throw new Error('no polygons')
-      setImported(results)
-      selectLandmark(results[0].id)
-      setFilter('Impor')
-      setStatus(`${results.length} bangunan dimuat untuk sesi ini (maks. 100 fitur pertama).`)
-    } catch {
-      setStatus('ZIP belum terbaca. Pastikan berisi .shp, .dbf, dan .prj yang sesuai serta geometri poligon.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return <PhotoPreviewContext.Provider value={setPreview}><div id="beranda" tabIndex={-1}>
-    <SectionRail />
-
+  return <div id="beranda" tabIndex={-1}>
+    <TopBar />
     <main>
       <VideoStage />
+      <CardStack />
+      <Kawasan />
+      <CeritaPeta />
 
-      <section id="profil" tabIndex={-1} aria-labelledby="profile-title" className={`${shell} relative isolate scroll-mt-4 pt-14 sm:pt-20`}>
-        <CropBackdrop area="profile" />
-        <SectionHeading id="profile-title">Profil kawasan</SectionHeading>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Peta di bawah menunjukkan sebaran fasilitas air, drainase, persampahan, dan sanitasi di area kajian.</p>
-        <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-forest/20 py-5 sm:grid-cols-3">
-          {[['Kecamatan','Sarudu dan Baras'],['Kabupaten','Pasangkayu'],['Lokasi dalam data',`${places.length} titik`]].map(([label,value])=><div key={label}><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd></div>)}
-        </dl>
-      </section>
-
-      <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
-        <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
-          <div>
-            <SectionHeading id="map-title">5 Aspek / Peta interaktif</SectionHeading>
-            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat detail dan pratinjau model 3D jika tersedia.</p>
-          </div>
-          <div>
-            <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
-            <button type="button" disabled={loading} onClick={()=>upload.current?.click()} className="inline-flex min-h-11 items-center gap-2.5 text-sm font-extrabold underline decoration-forest/40 underline-offset-6 hover:decoration-forest disabled:cursor-wait"><Icon name="upload" size={17}/> Impor ZIP SHP</button>
-          </div>
+      <section aria-labelledby="map-title" className="pb-20 pt-24 sm:pb-28 sm:pt-36">
+        <div id="peta" tabIndex={-1} className={`${shell} scroll-mt-14 text-center`}>
+          <Reveal><SectionHeading id="map-title">Peta fasilitas</SectionHeading></Reveal>
+          <Reveal delay={120}><p className="mx-auto mt-6 max-w-xl text-base leading-[1.9] text-moss">Pilih penanda. Titik yang punya model 3D membuka jendela pratinjau besar.</p></Reveal>
         </div>
-        {status && <div className={shell}><p role="status" className="mt-4 border-l-2 border-forest/40 py-2 pl-3 text-sm font-bold">{status}</p></div>}
-        <div className={`${shell} mt-6 flex flex-wrap items-center gap-x-4 gap-y-1`} aria-label="Filter landmark">
-          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35);setShowReference(false)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-bold ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
-          <span className="ml-auto py-2 text-sm font-extrabold text-moss">{visible.length} titik</span>
+        <div className={`${shell} mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1`} aria-label="Filter fasilitas">
+          {filters.map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null)}} aria-pressed={filter===f} className={`min-h-11 border-b px-2 text-sm font-medium tracking-wide ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest'}`}>{f}</button>)}
         </div>
-        <div className="mt-4 grid border-y border-forest/20 lg:grid-cols-[minmax(0,1fr)_minmax(340px,28vw)]">
-          <MapView visible={visible} selected={showReference ? '' : active?.id ?? ''} detailsId={detailedPlace?.id} onPick={(id,trigger)=>{
+        <div className="mt-6 border-y border-forest/15">
+          <MapView visible={visible} selected={active?.id ?? ''} detailsId={detailedPlace?.id} onPick={(id,trigger)=>{
             landmarkTrigger.current = trigger
-            if (id !== active?.id || showReference) setAngle(35)
-            setShowReference(false)
             setSelected(id)
-            setDetailsId(id)
+            const place = places.find(p=>p.id===id)
+            if (place && facilityModels[place.name]) { setDetailsId(null); setModelId(id) } else setDetailsId(id)
           }}>
-            {detailedPlace && <LandmarkPopup place={detailedPlace} angle={angle} onRotate={setAngle} onClose={()=>{
+            {detailedPlace && <LandmarkPopup place={detailedPlace} onClose={()=>{
               setDetailsId(null)
               landmarkTrigger.current?.focus({ preventScroll: true })
             }}/>}
           </MapView>
-          <aside id="facility-preview" aria-label="Pratinjau fasilitas" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
-            {glb ? <Suspense fallback={<p role="status" className="min-h-[300px] bg-[#eeeeec] p-4 text-sm font-semibold">Memuat penampil 3D…</p>}>
-              <GlbPreview key={glb.file} file={glb.file} name={glb.name} angle={angle}/>
-            </Suspense> : active && (active.volumes.length ? <Model place={active} angle={angle}/> : <PointPreview place={active}/>)}
-          </aside>
         </div>
-        <div className={`${shell} mt-3`}>
-          <button type="button" aria-pressed={showReference} aria-controls="facility-preview" onClick={()=>{setShowReference(!showReference);setDetailsId(null);setAngle(35)}} className="inline-flex min-h-11 items-center gap-2 text-left text-sm font-bold underline underline-offset-4"><Icon name="cube" size={17}/>{showReference ? 'Kembali ke pratinjau titik' : 'Lihat model Kolam Retensi Lelejae'}</button>
-          {showReference && <div className="flex flex-wrap items-center gap-x-5">
-            <p className="text-sm font-medium text-moss">Kolam Retensi Lelejae belum memiliki titik yang cocok di shapefile.</p>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>setAngle(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
-          </div>}
-        </div>
-        <details className={`${shell} mt-3`}>
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-extrabold">Panduan impor shapefile</summary>
-          <p className="pb-4 text-sm leading-relaxed font-semibold text-moss">Unggah ZIP hingga 15 MB berisi file poligon <strong>.shp</strong>, <strong>.dbf</strong>, dan <strong>.prj</strong> dengan nama dasar yang sama. Jika tidak ada .prj, koordinat harus WGS84. Atribut <strong>height</strong> atau <strong>tinggi</strong> dibaca sebagai meter; tanpa tinggi, model memakai jumlah lantai × 3 m atau asumsi 10 m. Berkas diproses di browser dan tidak disimpan setelah halaman dimuat ulang.</p>
-        </details>
       </section>
+      <ModelDialog place={places.find(p=>p.id===modelId) ?? null} onClose={()=>{setModelId(null); landmarkTrigger.current?.focus({ preventScroll: true })}} />
 
-      <div className="pb-14 sm:pb-20"><PhotoGallery /></div>
       <CreatorSection />
     </main>
-    <footer className="relative isolate border-t border-forest/20 bg-paper text-forest">
-      <CropBackdrop area="footer" />
-      <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
-        <Brand />
-        <p className="text-sm font-medium text-moss">Sarudu–Baras, Sulawesi Barat · Sumber titik: shapefile 5 Aspek · Visual ilustratif</p>
-        <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
+    <footer className="border-t border-forest/15 bg-paper pb-11 text-forest">
+      <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-10`}>
+        <p className="font-serif text-2xl tracking-[.2em] uppercase">Sarudu·Baras</p>
+        <p className="text-sm text-moss">Pasangkayu, Sulawesi Barat · Visual ilustratif</p>
+        <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
-    <PhotoPreview photo={preview} onClose={()=>setPreview(null)} />
-  </div></PhotoPreviewContext.Provider>
+    <CtaBar />
+  </div>
 }
