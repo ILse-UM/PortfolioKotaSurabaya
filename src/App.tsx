@@ -39,10 +39,10 @@ const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
   id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[Math.min(symbol,4)],
   area: '5 Aspek', description: 'Shapefile menyediakan koordinat titik, tanpa geometri untuk model 3D.', volumes: [],
 }))
-const galleryLandmarks = [
-  { name: 'Tugu Pahlawan', category: 'Sejarah', area: 'Bubutan', description: 'Monumen yang mengenang perjuangan rakyat Surabaya dalam peristiwa 10 November 1945.' },
-  { name: 'House of Sampoerna', category: 'Arsitektur', area: 'Krembangan', description: 'Bangunan berarsitektur kolonial yang menjadi bagian dari lanskap bersejarah Surabaya Utara.' },
-  { name: 'Jembatan Suramadu', category: 'Infrastruktur', area: 'Kenjeran', description: 'Jembatan di atas Selat Madura yang menghubungkan Surabaya dengan Pulau Madura.' },
+const introduction = [
+  { title: 'Letak kawasan', image: 'kawasan-4', alt: 'Ilustrasi perbukitan dan rumah di lanskap pedesaan', description: 'Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Kabupaten ini sebelumnya bernama Mamuju Utara.' },
+  { title: 'Air dan drainase', image: 'kawasan-5', alt: 'Ilustrasi aliran air di tepian sungai tropis', description: 'Data peta mencatat tiga titik kolam retensi serta empat titik terkait air bersih, termasuk RWH Komunal Balanti dan titik IPAM yang tercatat sebagai rencana.' },
+  { title: 'Sampah dan sanitasi', image: 'kawasan-1', alt: 'Ilustrasi jalan permukiman pedesaan di Sulawesi Barat', description: 'Delapan bank sampah, dua TPS3R, dan satu IPLT tercantum dalam data. Titik menunjukkan lokasi yang dicatat, bukan konfirmasi bahwa fasilitas sudah beroperasi.' },
 ]
 
 function pointExtent(entries: Place[]) {
@@ -54,15 +54,15 @@ const region = pointExtent(places)
 const initialCenter: Point = [(region.east+region.west)/2,(region.north+region.south)/2]
 const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]'
 const snapshots = [
-  { file: 'editorial-0', label: 'Jalan Kota Lama', alt: 'Pesepeda melintas di depan bangunan kolonial Kota Lama' },
-  { file: 'editorial-1', label: 'Dapur Surabaya', alt: 'Pedagang menyajikan semangkuk rawon di pasar' },
-  { file: 'editorial-2', label: 'Mangrove Wonorejo', alt: 'Jalur kayu di tengah hutan mangrove Wonorejo' },
-  { file: 'editorial-3', label: 'Pesisir Kenjeran', alt: 'Perahu nelayan Kenjeran saat matahari terbenam' },
+  { file: 'kawasan-1', label: 'Jalan permukiman', alt: 'Ilustrasi jalan permukiman dengan pepohonan tropis' },
+  { file: 'kawasan-2', label: 'Hasil kebun', alt: 'Ilustrasi tangan petani memegang tandan buah sawit' },
+  { file: 'kawasan-3', label: 'Barisan perkebunan', alt: 'Ilustrasi barisan pepohonan di perkebunan tropis dari udara' },
+  { file: 'kawasan-5', label: 'Tepian sungai', alt: 'Ilustrasi aliran air dan vegetasi di tepian sungai' },
 ]
 const photoStrip = [
-  { file: 'kota-lama', label: 'Menyusuri Kota Lama', alt: 'Ilustrasi bangunan kolonial dan pohon palem di Kota Lama Surabaya', wide: true },
-  { file: 'kenjeran', label: 'Pagi di Selat Madura', alt: 'Ilustrasi pesisir Kenjeran dengan Jembatan Suramadu di kejauhan saat fajar', wide: true },
-  { file: 'surabaya', label: 'Surabaya dari udara', alt: 'Ilustrasi panorama Surabaya dengan Tugu Pahlawan saat senja', wide: false, delay: 180 },
+  { file: 'sarudu-baras', label: 'Bentang kawasan', alt: 'Ilustrasi lanskap sungai dan perkebunan yang terinspirasi dari Sulawesi Barat', wide: true },
+  { file: 'kawasan-0', label: 'Kelokan sungai', alt: 'Ilustrasi sungai berkelok di antara pepohonan dan perkebunan', wide: true },
+  { file: 'kawasan-4', label: 'Kaki perbukitan', alt: 'Ilustrasi permukiman dan lahan terbuka di kaki perbukitan', wide: false, delay: 180 },
   ...snapshots.map((photo,i)=>({ ...photo, wide:false, delay:300+i*100 })),
 ]
 type GalleryPhoto = { file: string; alt: string }
@@ -88,9 +88,9 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 function Brand() {
-  return <a href="#beranda" aria-label="Surabaya, beranda" className="inline-flex min-h-11 shrink-0 items-center gap-2.5">
-    <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42" fill="none"><rect width="42" height="42" rx="9" fill="currentColor"/><path d="M10 29h22M13 26h16M17 26l2-13 2-5 2 5 2 13M8 34c3-2 5-2 8 0s5 2 8 0 5-2 10 0" stroke="var(--color-paper)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29.5" cy="12" r="2" fill="var(--color-paper)"/></svg>
-    <span className="flex flex-col"><span className="text-[22px] leading-none font-extrabold tracking-[-.055em]">surabaya.</span><span className="mt-1 text-xs leading-none font-semibold tracking-wider">CITY PORTFOLIO</span></span>
+  return <a href="#beranda" aria-label="Sarudu–Baras, beranda" className="inline-flex min-h-11 shrink-0 items-center gap-2.5">
+    <svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42" fill="none"><rect width="42" height="42" rx="9" fill="currentColor"/><path d="m8 25 9-9 6 6 5-5 6 8M8 32c6-4 9-4 14-1s8 3 12 0" stroke="var(--color-paper)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><circle cx="27" cy="11" r="2" fill="var(--color-paper)"/></svg>
+    <span className="flex flex-col"><span className="text-[22px] leading-none font-extrabold tracking-[-.055em]">sarudu–baras.</span><span className="mt-1 text-xs leading-none font-semibold tracking-wider">PROFIL KAWASAN</span></span>
   </a>
 }
 
@@ -415,7 +415,7 @@ function VideoStage() {
       choose(event.currentTarget.files?.[0])
       event.currentTarget.value = ''
     }}/>
-    {!posterFailed && <img src="/images/surabaya.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover object-[63%_58%]"/>}
+    {!posterFailed && <img src="/images/sarudu-baras.webp" alt="" fetchPriority="high" onLoad={()=>setPosterReady(true)} onError={()=>setPosterFailed(true)} className="absolute inset-0 -z-30 size-full object-cover object-[63%_58%]"/>}
     {video && <video ref={player} key={video.url} playsInline muted loop preload="auto" src={video.url} aria-hidden="true" onCanPlay={event=>{
         setReadyVideo(video.url)
         if (startedSource.current===video.url) return
@@ -428,9 +428,9 @@ function VideoStage() {
       }} className={`absolute inset-0 -z-20 size-full object-cover ${ready ? 'opacity-100' : 'opacity-0'}`}/>}
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-black/[.58] motion-safe:transition-opacity motion-safe:duration-700 ${showTitle ? 'opacity-100' : 'opacity-0'}`}/>
     <div className={`self-center px-11 pt-12 text-center motion-safe:transition-[opacity,translate] motion-safe:duration-700 sm:px-16 ${showTitle ? 'translate-y-0 opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}>
-      <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[.15em] uppercase"><span className="h-px w-4 bg-current"/> Jawa Timur, Indonesia <span className="h-px w-4 bg-current"/></p>
-      <h1 id="hero-title" className="mt-3 text-[clamp(46px,13vw,160px)] leading-[.93] font-extrabold tracking-[-.085em]">Surabaya.</h1>
-      <p className="mt-3 text-[clamp(20px,3vw,42px)] leading-tight font-semibold tracking-[-.04em]">Kota Pahlawan, Kota Cerita.</p>
+      <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[.12em] uppercase"><span className="h-px w-4 bg-current"/> Sulawesi Barat, Indonesia <span className="h-px w-4 bg-current"/></p>
+      <h1 id="hero-title" className="mt-3 text-[clamp(38px,10vw,146px)] leading-[.93] font-extrabold tracking-[-.075em]">Sarudu–Baras.</h1>
+      <p className="mt-4 text-[clamp(16px,2.3vw,32px)] leading-tight font-semibold tracking-tight">Pasangkayu, dahulu Mamuju Utara</p>
     </div>
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-linear-to-t from-black/85 to-transparent px-5 pb-5 pt-12 pr-12 sm:px-10 sm:pr-16 lg:px-14">
       <div className="min-w-0">
@@ -441,7 +441,7 @@ function VideoStage() {
             <button type="button" onClick={()=>{setVideo(null);setPlaying(false);setError('')}} className="min-h-11 rounded-full border border-white/50 bg-black/65 px-3 text-sm font-semibold hover:bg-black">Hapus</button>
           </>}
         </div>
-        <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (video && !ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.')}</p>
+        <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (video ? !ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.' : 'Sampul ilustratif, bukan dokumentasi lokasi.')}</p>
       </div>
       <a href="#galeri" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Lihat galeri <Icon name="down" size={16}/></a>
     </div>
@@ -455,10 +455,10 @@ function PhotoGallery() {
   return <section id="galeri" tabIndex={-1} aria-labelledby="gallery-title" className={`${shell} scroll-mt-4 pt-12 sm:pt-20`}>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
       <div>
-        <SectionTag>Galeri / Surabaya</SectionTag>
-        <h2 id="gallery-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Potret kota.</h2>
+        <SectionTag>Galeri / Ilustrasi</SectionTag>
+        <h2 id="gallery-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Bentang kawasan.</h2>
       </div>
-      <p className="text-sm leading-relaxed font-medium text-moss"><span className="hidden lg:inline">Sorot untuk melebarkan panel. </span>Pilih foto untuk melihatnya dalam layar penuh.</p>
+      <p className="max-w-sm text-sm leading-relaxed font-medium text-moss">Visual ilustratif, bukan dokumentasi lapangan. Pilih gambar untuk melihatnya dalam layar penuh.</p>
     </div>
     <div onPointerLeave={()=>setHovered(null)} className="isolate grid grid-cols-2 lg:flex lg:h-[clamp(320px,36vw,500px)] lg:[container-type:inline-size]">
       {photoStrip.map((photo,i)=>{
@@ -479,9 +479,9 @@ function PhotoGallery() {
 
 const sectionLinks = [
   { id: 'beranda', label: 'Beranda' },
+  { id: 'profil', label: 'Profil Kawasan' },
   { id: 'galeri', label: 'Galeri' },
   { id: 'peta', label: 'Peta Interaktif' },
-  { id: 'landmark', label: 'Landmark' },
 ] as const
 
 function SectionRail() {
@@ -500,7 +500,7 @@ function SectionRail() {
         if (element && element.getBoundingClientRect().top <= readingLine) current = id
       }
       const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
-      setActive(atBottom ? 'landmark' : current)
+      setActive(atBottom ? 'peta' : current)
       setOverVideo((hero?.getBoundingClientRect().bottom ?? 0) > window.innerHeight / 2)
     }
     function queueUpdate() {
@@ -580,6 +580,22 @@ export default function App() {
     <main>
       <VideoStage />
 
+      <section id="profil" tabIndex={-1} aria-labelledby="profile-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-20`}>
+        <SectionTag>Profil kawasan</SectionTag>
+        <h2 id="profile-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">Mengenal Sarudu–Baras.</h2>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">Mulai dari letaknya, lalu lihat bagaimana titik air, drainase, persampahan, dan sanitasi tersebar di area kajian.</p>
+        <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-forest/20 py-5 sm:grid-cols-3">
+          {[['Kecamatan','Sarudu dan Baras'],['Kabupaten','Pasangkayu'],['Lokasi dalam data',`${places.length} titik`]].map(([label,value])=><div key={label}><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd></div>)}
+        </dl>
+        <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
+          {introduction.map(item=><article key={item.title} className="min-w-0">
+            <Photo file={item.image} alt={item.alt} className="aspect-[1.4]"/>
+            <h3 className="mt-3 text-xl font-bold tracking-tight">{item.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed font-medium text-moss">{item.description}</p>
+          </article>)}
+        </div>
+      </section>
+
       <PhotoGallery />
 
       <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
@@ -587,7 +603,7 @@ export default function App() {
           <div>
             <SectionTag>5 Aspek / Peta interaktif</SectionTag>
             <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Peta Titik 5 Aspek.</h2>
-            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Klik titik untuk melihat nama, kategori, dan koordinat dari shapefile.</p>
+            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat nama, kategori, dan koordinat dari shapefile.</p>
           </div>
           <div>
             <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -621,28 +637,11 @@ export default function App() {
         </details>
       </section>
 
-      <section aria-labelledby="landmark-title">
-        <div className={`${shell} py-15 sm:py-20`}>
-          <div id="landmark" tabIndex={-1} className="scroll-mt-4">
-            <SectionTag>Galeri / Ikon kota</SectionTag>
-            <h2 id="landmark-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">Landmark Pilihan.</h2>
-            <p className="mt-2 text-base leading-relaxed font-semibold text-moss">Tiga sudut kota, tiga cerita yang berbeda.</p>
-          </div>
-          <div className="mt-7 grid gap-x-6 gap-y-9 md:grid-cols-3 lg:gap-x-10">
-            {galleryLandmarks.map((p,i)=><article key={p.name} className={`min-w-0 self-start ${i===1 ? 'md:mt-12' : i===2 ? 'md:mt-5' : ''}`}>
-              <Photo file={`landmark-${i}`} alt={`Ilustrasi ${p.name}`} className={i===0 ? 'aspect-[1.08]' : 'aspect-[1.28]'}/>
-              <div className="border-b border-forest/20 pb-4 pt-3">
-                <p className="text-sm font-semibold text-moss">{p.area} / {p.category}</p><h3 className="mt-1 text-[clamp(23px,2.5vw,34px)] leading-tight font-bold tracking-tight">{p.name}</h3><p className="mt-2 text-sm leading-relaxed font-medium text-moss">{p.description}</p>
-              </div>
-            </article>)}
-          </div>
-        </div>
-      </section>
     </main>
     <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
         <Brand />
-        <p className="text-sm font-medium text-moss">Portofolio Kota Surabaya · Gambar dan model contoh bersifat ilustratif</p>
+        <p className="text-sm font-medium text-moss">Sarudu–Baras, Sulawesi Barat · Sumber titik: shapefile 5 Aspek · Visual ilustratif</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>
