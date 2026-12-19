@@ -106,6 +106,35 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
   return <h2 id={id} className="flex items-center gap-2.5 text-sm font-extrabold tracking-[.15em] uppercase"><span aria-hidden="true" className="h-[3px] w-6 shrink-0 bg-flame" />{children}</h2>
 }
 
+const cropArtwork = {
+  padi: <>
+    <path d="M13 29c7-6 9-13 8-22M13 29c1-5 0-8-4-11m5 10c3-3 7-4 10-4" fill="none" stroke="#52694b"/>
+    <path d="M21 8c-3-1-4-3-3-6 3 1 4 3 3 6Zm0 5c0-3 2-5 5-5 0 3-2 5-5 5Zm-1 4c-3-1-5-3-4-6 3 1 5 3 4 6Zm-2 4c1-3 4-4 7-4-1 3-4 5-7 4Z" fill="#e1bc72" stroke="#8b6539"/>
+  </>,
+  jagung: <>
+    <path d="M10 23V12a6 6 0 0 1 12 0v11l-6 5Z" fill="#e1bc72" stroke="#8b6539"/>
+    <path d="M14 9v14m4-14v14m-7-10h10m-10 4h10" fill="none" stroke="#8b6539" strokeWidth=".9"/>
+    <path d="M16 29c-6-3-9-7-9-14 4 2 7 5 9 10 2-5 5-8 9-10 0 7-3 11-9 14Z" fill="#a5b294" stroke="#52694b"/>
+  </>,
+  kakao: <>
+    <path d="M17 10c0-4 3-6 6-6m-4 3c3-4 7-4 10-2-3 4-6 5-10 2Z" fill="#a5b294" stroke="#52694b"/>
+    <path d="M18 8c5 3 7 8 4 13-3 5-8 7-13 7-2-4-2-10 1-14 2-4 5-5 8-6Z" fill="#cc9c79" stroke="#815039"/>
+    <path d="M17 10c1 6-2 13-8 18m11-17c1 7-4 14-11 17" fill="none" stroke="#815039" strokeWidth="1"/>
+  </>,
+  kelapa: <>
+    <path d="M10 28c5-5 8-10 9-17l3 1c-1 7-3 12-7 16Z" fill="#cc9c79" stroke="#815039"/>
+    <path d="M20 11C14 6 9 8 6 12c5-1 8 0 11 2-4 0-6 2-7 6 4-3 7-3 10-5 2 2 4 4 4 7 3-4 2-7-1-9 3 0 5 2 7 4 0-5-3-8-8-7 0-3 2-5 4-7-4 0-6 3-6 8Z" fill="#a5b294" stroke="#52694b"/>
+  </>,
+}
+
+function CropAccent({ crops }: { crops: (keyof typeof cropArtwork)[] }) {
+  return <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1.5">
+    {crops.map((crop,i)=><span key={crop} className={`grid size-11 place-items-center rounded-full border border-forest/10 bg-[#f1efe5] sm:size-13 ${i % 2 ? 'rotate-10' : '-rotate-8'}`}>
+      <svg viewBox="0 0 32 32" fill="none" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className="size-7 sm:size-8">{cropArtwork[crop]}</svg>
+    </span>)}
+  </span>
+}
+
 function Model({ place, angle }: { place: Place; angle: number }) {
   const geometry = useMemo(() => {
     const pts = place.volumes.flatMap(v => v.rings.flat())
@@ -467,7 +496,10 @@ function PhotoGallery() {
   const expanded = hovered ?? focused ?? 0
   return <section id="galeri" tabIndex={-1} aria-labelledby="gallery-title" className={`${shell} scroll-mt-4 pt-12 sm:pt-20`}>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
-      <SectionHeading id="gallery-title">Galeri / Ilustrasi</SectionHeading>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <SectionHeading id="gallery-title">Galeri / Ilustrasi</SectionHeading>
+        <CropAccent crops={['kakao']} />
+      </div>
       <p className="max-w-sm text-sm leading-relaxed font-medium text-moss">Visual ilustratif, bukan dokumentasi lapangan. Pilih gambar untuk melihatnya dalam layar penuh.</p>
     </div>
     <div onPointerLeave={()=>setHovered(null)} className="isolate grid grid-cols-2 lg:flex lg:h-[clamp(320px,36vw,500px)] lg:[container-type:inline-size]">
@@ -626,7 +658,10 @@ export default function App() {
       <VideoStage />
 
       <section id="profil" tabIndex={-1} aria-labelledby="profile-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-20`}>
-        <SectionHeading id="profile-title">Profil kawasan</SectionHeading>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <SectionHeading id="profile-title">Profil kawasan</SectionHeading>
+          <CropAccent crops={['padi','jagung']} />
+        </div>
         <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Peta di bawah menunjukkan sebaran fasilitas air, drainase, persampahan, dan sanitasi di area kajian.</p>
         <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-forest/20 py-5 sm:grid-cols-3">
           {[['Kecamatan','Sarudu dan Baras'],['Kabupaten','Pasangkayu'],['Lokasi dalam data',`${places.length} titik`]].map(([label,value])=><div key={label}><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd></div>)}
@@ -686,7 +721,10 @@ export default function App() {
     </main>
     <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
-        <Brand />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Brand />
+          <CropAccent crops={['kelapa']} />
+        </div>
         <p className="text-sm font-medium text-moss">Sarudu–Baras, Sulawesi Barat · Sumber titik: shapefile 5 Aspek · Visual ilustratif</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
