@@ -102,8 +102,8 @@ function Brand() {
   </a>
 }
 
-function SectionTag({ children }: { children: ReactNode }) {
-  return <p className="flex items-center gap-2.5 text-sm font-extrabold tracking-[.15em] uppercase"><span className="h-[3px] w-6 bg-flame" />{children}</p>
+function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
+  return <h2 id={id} className="flex items-center gap-2.5 text-sm font-extrabold tracking-[.15em] uppercase"><span aria-hidden="true" className="h-[3px] w-6 shrink-0 bg-flame" />{children}</h2>
 }
 
 function Model({ place, angle }: { place: Place; angle: number }) {
@@ -467,10 +467,7 @@ function PhotoGallery() {
   const expanded = hovered ?? focused ?? 0
   return <section id="galeri" tabIndex={-1} aria-labelledby="gallery-title" className={`${shell} scroll-mt-4 pt-12 sm:pt-20`}>
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-7">
-      <div>
-        <SectionTag>Galeri / Ilustrasi</SectionTag>
-        <h2 id="gallery-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Bentang kawasan.</h2>
-      </div>
+      <SectionHeading id="gallery-title">Galeri / Ilustrasi</SectionHeading>
       <p className="max-w-sm text-sm leading-relaxed font-medium text-moss">Visual ilustratif, bukan dokumentasi lapangan. Pilih gambar untuk melihatnya dalam layar penuh.</p>
     </div>
     <div onPointerLeave={()=>setHovered(null)} className="isolate grid grid-cols-2 lg:flex lg:h-[clamp(320px,36vw,500px)] lg:[container-type:inline-size]">
@@ -505,8 +502,7 @@ function CreatorPortrait({ name, portrait }: { name?: string; portrait?: string 
 function CreatorSection() {
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
-      <SectionTag>Kredit proyek</SectionTag>
-      <h2 id="creator-title" className="mt-3 text-[clamp(34px,5.5vw,70px)] leading-none font-bold tracking-[-.067em]">Pembuat website.</h2>
+      <SectionHeading id="creator-title">Kredit proyek</SectionHeading>
     </div>
     <p className="mt-3 text-sm text-moss">Nama, peran, dan foto penyusun belum dicantumkan.</p>
     <div role="region" aria-label="Daftar pembuat website" tabIndex={0} className="mt-6 overflow-x-auto px-1 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:overflow-visible">
@@ -630,8 +626,7 @@ export default function App() {
       <VideoStage />
 
       <section id="profil" tabIndex={-1} aria-labelledby="profile-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-20`}>
-        <SectionTag>Profil kawasan</SectionTag>
-        <h2 id="profile-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">Mengenal Sarudu–Baras.</h2>
+        <SectionHeading id="profile-title">Profil kawasan</SectionHeading>
         <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Peta di bawah menunjukkan sebaran fasilitas air, drainase, persampahan, dan sanitasi di area kajian.</p>
         <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-forest/20 py-5 sm:grid-cols-3">
           {[['Kecamatan','Sarudu dan Baras'],['Kabupaten','Pasangkayu'],['Lokasi dalam data',`${places.length} titik`]].map(([label,value])=><div key={label}><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd></div>)}
@@ -641,8 +636,7 @@ export default function App() {
       <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
         <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
           <div>
-            <SectionTag>5 Aspek / Peta interaktif</SectionTag>
-            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Peta Titik 5 Aspek.</h2>
+            <SectionHeading id="map-title">5 Aspek / Peta interaktif</SectionHeading>
             <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat detail dan pratinjau model 3D jika tersedia.</p>
           </div>
           <div>
