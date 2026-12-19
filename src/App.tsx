@@ -52,25 +52,6 @@ const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
     : facilityModels[name] ? 'Model GLB dari lampiran ditampilkan di panel pratinjau.' : 'Belum ada model 3D yang terhubung ke titik ini.',
   volumes: [],
 }))
-const storyChapters: {title:string; text:string; note:string; center:Point; zoom:number}[] = [
-  { title:'Dari Mamuju Utara ke Pasangkayu', text:'Sarudu dan Baras berada di Kabupaten Pasangkayu, yang sebelumnya bernama Mamuju Utara. Nama lama memberi konteks saat membaca arsip dan peta terdahulu.', note:'Pandangan regional · Sulawesi Barat', center:[119.35,-1.43], zoom:9 },
-  { title:'Dari aliran sungai ke pesisir', text:'Baca aliran air dari daratan ke sisi pesisir. Di peta fasilitas, titik kolam retensi memberi petunjuk lokasi kajian drainase, tetapi tidak menunjukkan batas genangan.', note:'Orientasi hidrologi · bukan peta bahaya', center:[119.27,-1.51], zoom:10 },
-  { title:'Koridor yang menghubungkan', text:'Jalan Trans Sulawesi menjadi rujukan untuk membaca hubungan antarpermukiman. Perhatikan jalan penghubung dari koridor utama menuju fasilitas dan pusat kegiatan warga.', note:'Jaringan jalan pada peta dasar', center:[119.35,-1.53], zoom:11 },
-  { title:'Jejak tumbuhnya permukiman', text:'Peta saat ini menjadi titik awal. Untuk membedakan pola lama dan baru, bandingkan citra bertanggal dan petakan perubahan di sekitar jalan utama, kebun, dan pusat layanan.', note:'Arsip historis belum tersedia · peta menunjukkan konteks saat ini', center:[119.40,-1.53], zoom:11.2 },
-]
-const civicPlaces = [
-  {title:'Pasar', text:'Pertemuan hasil kebun, pedagang, dan kebutuhan harian.'},
-  {title:'Masjid', text:'Ruang ibadah dan kegiatan sosial warga.'},
-  {title:'Sekolah', text:'Titik layanan pendidikan yang perlu dibaca bersama akses pejalan kaki.'},
-  {title:'Puskesmas', text:'Layanan kesehatan primer dan akses dari desa sekitar.'},
-  {title:'Kantor camat', text:'Pusat layanan administrasi di tingkat kecamatan.'},
-]
-const studyThemes = [
-  ['Sungai dan banjir','Catat riwayat genangan, aliran keluar, dan kondisi sempadan sebelum menentukan lokasi intervensi.'],
-  ['Akses jalan','Tinjau titik putus, kondisi jalan saat hujan, dan rute menuju layanan dasar.'],
-  ['Ruang terbuka','Cari peluang ruang teduh dan aman untuk kegiatan warga tanpa mengganggu aliran air.'],
-  ['Peluang lahan','Saring lahan berdasarkan tata ruang, status kepemilikan, risiko, dan akses sebelum mengusulkan pengembangan.'],
-]
 
 function pointExtent(entries: Place[]) {
   const xs = entries.map(p=>p.position[0]), ys = entries.map(p=>p.position[1])
@@ -462,7 +443,7 @@ function VideoStage() {
     <div className={`self-center px-11 pt-12 text-center motion-safe:transition-[opacity,translate] motion-safe:duration-700 sm:px-16 ${showTitle ? 'translate-y-0 opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}>
       <p className="flex items-center justify-center gap-2 text-sm font-semibold tracking-[.12em] uppercase"><span className="h-px w-4 bg-current"/> Sulawesi Barat, Indonesia <span className="h-px w-4 bg-current"/></p>
       <h1 id="hero-title" className="mt-3 text-[clamp(38px,10vw,146px)] leading-[.93] font-extrabold tracking-[-.075em]">Sarudu–Baras.</h1>
-      <p className="mx-auto mt-4 max-w-3xl text-[clamp(16px,2.3vw,29px)] leading-snug font-semibold tracking-tight">Di Pasangkayu, dahulu Mamuju Utara, sungai, kebun sawit, dan jalan membentuk kehidupan Sarudu dan Baras.</p>
+      <p className="mt-4 text-[clamp(16px,2.3vw,32px)] leading-tight font-semibold tracking-tight">Pasangkayu, dahulu Mamuju Utara</p>
     </div>
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-linear-to-t from-black/85 to-transparent px-5 pb-5 pt-12 pr-12 sm:px-10 sm:pr-16 lg:px-14">
       <div className="min-w-0">
@@ -475,121 +456,9 @@ function VideoStage() {
         </div>
         {(error || (video && (!ready || isLocal))) && <p className="mt-2 text-sm leading-relaxed wrap-anywhere" role="status">{error || (!ready ? 'Menyiapkan video…' : 'Pratinjau video lokal, tidak disimpan.')}</p>}
       </div>
-      <a href="#profil" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Jelajahi kawasan <Icon name="down" size={16}/></a>
+      <a href="#peta" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-black/65 px-4 text-sm font-semibold hover:bg-black">Buka peta kawasan <Icon name="down" size={16}/></a>
     </div>
   </section>
-}
-
-function ChapterHeading({tag,title,id,children}: {tag:string;title:string;id:string;children?:ReactNode}) {
-  return <div>
-    <SectionTag>{tag}</SectionTag>
-    <h2 id={id} className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">{title}</h2>
-    {children && <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">{children}</p>}
-  </div>
-}
-
-function OrientationMap({chapter}: {chapter?: (typeof storyChapters)[number]}) {
-  const host = useRef<HTMLDivElement>(null)
-  const instance = useRef<LibreMap | null>(null)
-  const [ready,setReady] = useState(false)
-  const [failed,setFailed] = useState(false)
-  useEffect(()=>{
-    if (!host.current) return
-    let map: LibreMap | undefined
-    let timer: number | undefined
-    try {
-      map = new maplibre.Map({container:host.current,style:'https://tiles.openfreemap.org/styles/positron',center:initialCenter,zoom:10,interactive:false, attributionControl:{compact:true}})
-      instance.current = map
-      timer = window.setTimeout(()=>setFailed(true),12000)
-      map.once('load',()=>{
-        window.clearTimeout(timer)
-        setFailed(false)
-        setReady(true)
-      })
-    } catch { setFailed(true) }
-    return ()=>{ window.clearTimeout(timer); map?.remove(); instance.current=null }
-  },[])
-  useEffect(()=>{
-    const map=instance.current
-    if (!map || !ready || !chapter) return
-    const view = {center:chapter.center,zoom:chapter.zoom}
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(view)
-    else map.easeTo({...view,duration:650})
-  },[chapter,ready])
-  return <figure className="min-w-0 overflow-hidden border border-forest/20 bg-paper">
-    <div className="relative h-[clamp(220px,35vw,450px)] bg-[#e7e7e4] bg-[radial-gradient(circle,#aaa_1px,transparent_1px)] bg-size-[16px_16px]">
-      <div ref={host} aria-label="Peta orientasi Sarudu dan Baras" className={`absolute inset-0 ${ready ? '' : 'invisible'}`}/>
-      {!ready && <div className="absolute inset-0 grid place-content-center gap-3 p-4 text-center">
-        <span className="mx-auto"><Icon name="pin" size={34}/></span>
-        <p role="status" className="bg-paper p-2 text-sm font-bold">{failed ? 'Peta dasar tidak tersedia. Buka peta eksternal di bawah.' : 'Memuat peta orientasi…'}</p>
-      </div>}
-    </div>
-    <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2">
-      <span className="text-sm font-semibold text-moss">{chapter?.note ?? 'Sarudu–Baras · batas administratif belum ditampilkan'}</span>
-      <a className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4" href={`https://www.openstreetmap.org/#map=${Math.round(chapter?.zoom ?? 10)}/${chapter?.center[1] ?? initialCenter[1]}/${chapter?.center[0] ?? initialCenter[0]}`} target="_blank" rel="noreferrer">Buka peta <Icon name="diagonal" size={15}/></a>
-    </figcaption>
-  </figure>
-}
-
-function MapStory() {
-  const [current,setCurrent] = useState(0)
-  const steps = useRef<(HTMLElement | null)[]>([])
-  function choose(i:number) {
-    setCurrent(i)
-    steps.current[i]?.scrollIntoView({block:'center'})
-  }
-  useEffect(()=>{
-    if (typeof IntersectionObserver==='undefined') return
-    const observer = new IntersectionObserver(entries=>{
-      const next = entries.find(entry=>entry.isIntersecting)
-      if (next) setCurrent(steps.current.indexOf(next.target as HTMLElement))
-    },{rootMargin:'-60% 0px -29% 0px'})
-    steps.current.forEach(step=>{if (step) observer.observe(step)})
-    return ()=>observer.disconnect()
-  },[])
-  return <section id="cerita" tabIndex={-1} aria-labelledby="story-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-24`}>
-    <ChapterHeading id="story-title" tag="02 / Atlas naratif" title="Membaca jejak di peta.">Gulir melalui empat bab. Peta mengikuti fokus cerita, dari sejarah wilayah hingga pertumbuhan permukiman.</ChapterHeading>
-    <div className="mt-7 grid gap-x-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="sticky top-0 z-10 self-start bg-paper pb-2 pt-2 lg:top-[5vh]">
-        <OrientationMap chapter={storyChapters[current]}/>
-        <div className="flex flex-wrap gap-2 pt-2" aria-label="Bab cerita peta">
-          {storyChapters.map((chapter,i)=><button key={chapter.title} type="button" aria-pressed={current===i} aria-label={`Bab ${i+1}: ${chapter.title}`} onClick={()=>choose(i)} className={`size-11 rounded-full border border-forest/25 text-sm font-bold ${current===i ? 'bg-forest text-paper' : 'hover:bg-forest/10'}`}>{`0${i+1}`}</button>)}
-        </div>
-      </div>
-      <div>
-        {storyChapters.map((chapter,i)=><article key={chapter.title} ref={element=>{steps.current[i]=element}} className="flex min-h-[38svh] flex-col justify-center border-b border-forest/15 py-8 lg:min-h-[53svh]">
-          <p className="text-sm font-extrabold tracking-widest text-moss">BAB 0{i+1}</p>
-          <h3 className="mt-3 text-[clamp(26px,3vw,46px)] leading-tight font-bold tracking-tight">{chapter.title}</h3>
-          <p className="mt-3 max-w-lg text-base leading-relaxed text-moss">{chapter.text}</p>
-        </article>)}
-      </div>
-    </div>
-  </section>
-}
-
-function SiteComparison() {
-  const [split,setSplit] = useState(50)
-  return <figure className="min-w-0">
-    <div className="relative overflow-hidden rounded-lg bg-[#e8e7e0]">
-      <svg viewBox="0 0 640 345" role="img" aria-label="Diagram perbandingan tepi air: kondisi acuan skematis serta usulan jalur warga, tampungan, dan vegetasi" className="w-full">
-        <defs><clipPath id="site-design-clip"><rect x={640*split/100} width="640" height="345"/></clipPath></defs>
-        <rect width="640" height="345" fill="#e8e7e0"/>
-        <path d="M0 220Q150 140 325 225T640 198V345H0Z" fill="#92a5a7"/>
-        <path d="M0 189Q150 109 325 191T640 165" fill="none" stroke="#c6af91" strokeWidth="19"/>
-        <g clipPath="url(#site-design-clip)">
-          <rect width="640" height="345" fill="#e5e9d9"/>
-          <path d="M0 214Q150 110 325 210T640 183V345H0Z" fill="#9fb68c"/>
-          <path d="M0 241Q150 150 325 221T640 201V345H0Z" fill="#729597"/>
-          <path d="M0 182Q150 100 325 183T640 157" fill="none" stroke="#f8f8f1" strokeWidth="12"/>
-          {[50,120,196,267,334,405,477,555,606].map((x,i)=><circle key={x} cx={x} cy={[145,124,123,139,161,177,171,156,143][i]} r="10" fill="#57754c"/>)}
-        </g>
-      </svg>
-      <span aria-hidden="true" style={{left:`${split}%`}} className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-forest"/>
-      <span className="absolute left-2 top-2 rounded bg-paper px-2 py-1 text-xs font-bold">Acuan</span>
-      <span className="absolute right-2 top-2 rounded bg-paper px-2 py-1 text-xs font-bold">Usulan</span>
-    </div>
-    <figcaption><label className="flex min-h-11 flex-wrap items-center gap-x-3 text-sm font-bold">Geser pembanding<input className="h-11 min-w-[100px] flex-1 accent-forest" type="range" min="0" max="100" value={split} onChange={event=>setSplit(+event.target.value)} aria-valuetext={`${split}% acuan, ${100-split}% usulan`}/></label><p className="text-sm text-moss">Diagram konsep, bukan perbandingan kondisi lapangan yang terukur.</p></figcaption>
-  </figure>
 }
 
 function PhotoGallery() {
@@ -624,13 +493,8 @@ function PhotoGallery() {
 const sectionLinks = [
   { id: 'beranda', label: 'Beranda' },
   { id: 'profil', label: 'Profil Kawasan' },
-  { id: 'cerita', label: 'Cerita Peta' },
-  { id: 'ekonomi', label: 'Ekonomi Lokal' },
-  { id: 'titik', label: 'Titik Penting' },
-  { id: 'peluang', label: 'Isu dan Potensi' },
-  { id: 'desain', label: 'Usulan Desain' },
   { id: 'peta', label: 'Peta Interaktif' },
-  { id: 'tentang', label: 'Tentang Proyek' },
+  { id: 'galeri', label: 'Galeri' },
 ] as const
 
 function SectionRail() {
@@ -649,7 +513,7 @@ function SectionRail() {
         if (element && element.getBoundingClientRect().top <= readingLine) current = id
       }
       const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
-      setActive(atBottom ? 'tentang' : current)
+      setActive(atBottom ? 'galeri' : current)
       setOverVideo((hero?.getBoundingClientRect().bottom ?? 0) > window.innerHeight / 2)
     }
     function queueUpdate() {
@@ -668,7 +532,7 @@ function SectionRail() {
     }
   }, [])
 
-  return <nav aria-label="Navigasi bagian" className="fixed right-1 top-1/2 z-30 max-h-[100dvh] -translate-y-1/2 overflow-y-auto [scrollbar-width:none] sm:right-3 min-[500px]:overflow-visible">
+  return <nav aria-label="Navigasi bagian" className="fixed right-1 top-1/2 z-30 -translate-y-1/2 sm:right-3">
     <ul className={`grid ${overVideo ? 'text-white' : 'text-forest'}`}>
       {sectionLinks.map(({id,label})=><li key={id}>
         <a href={`#${id}`} aria-label={label} aria-current={id===active ? 'location' : undefined} className="group relative flex size-11 items-center justify-end rounded px-2.5 focus-visible:outline-offset-[-3px]">
@@ -733,60 +597,19 @@ export default function App() {
       <VideoStage />
 
       <section id="profil" tabIndex={-1} aria-labelledby="profile-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-20`}>
-        <ChapterHeading id="profile-title" tag="01 / Orientasi" title="Dua kecamatan, satu bentang.">Sarudu dan Baras berada di Kabupaten Pasangkayu, Sulawesi Barat. Peta orientasi menunjukkan letak area kajian; cakupan proyek tidak sama dengan batas administratif kecamatan.</ChapterHeading>
-        <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <OrientationMap />
-          <div>
-            <dl className="divide-y divide-forest/15 border-y border-forest/15">
-              {[['Letak administratif','Sarudu dan Baras · Pasangkayu'],['Luas wilayah','Angka resmi belum dicantumkan'],['Jumlah penduduk','Angka dan tahun rujukan belum dicantumkan'],['Batas administratif','Poligon batas belum tersedia dalam data proyek']].map(([label,value])=><div key={label} className="py-3"><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-base font-bold">{value}</dd></div>)}
-            </dl>
-            <a href="https://pasangkayukab.bps.go.id/id/publication" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4">Rujukan statistik: BPS Pasangkayu <Icon name="diagonal" size={15}/></a>
-          </div>
-        </div>
-      </section>
-
-      <MapStory />
-
-      <section id="ekonomi" tabIndex={-1} aria-labelledby="economy-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-24`}>
-        <ChapterHeading id="economy-title" tag="03 / Ekonomi lokal" title="Dari kebun ke pasar.">Ikuti perjalanan hasil kebun dari lahan produksi ke jalan penghubung, lalu ke pasar dan pusat kegiatan warga.</ChapterHeading>
-        <div className="mt-7 grid gap-5 sm:grid-cols-3">
-          {[
-            ['kawasan-2','Kebun sawit','Lihat bagaimana kebun terhubung dengan jalan angkut dan permukiman.'],
-            ['civic-0','Pasar dan perdagangan','Pasar mempertemukan hasil kebun dan kebutuhan sehari-hari; lokasi spesifik perlu didokumentasikan.'],
-            ['kawasan-1','Ruang berkumpul','Pusat kegiatan warga membantu membaca pola perjalanan di luar kegiatan produksi.'],
-          ].map(([file,title,text])=><article key={title}><Photo file={file} alt={`Ilustrasi ${title}`} className="aspect-[1.5]"/><h3 className="mt-3 text-xl font-bold tracking-tight">{title}</h3><p className="mt-2 text-sm leading-relaxed text-moss">{text}</p></article>)}
-        </div>
-        <p className="mt-3 text-sm text-moss">Gambar ilustratif.</p>
-      </section>
-
-      <section id="titik" tabIndex={-1} aria-labelledby="civic-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-24`}>
-        <ChapterHeading id="civic-title" tag="04 / Layanan warga" title="Tempat yang didatangi sehari-hari.">Lima jenis tempat untuk membaca akses layanan. Gambar di bawah adalah ilustrasi; nama, foto lapangan, dan koordinat tiap fasilitas belum tersedia.</ChapterHeading>
-        <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-5">
-          {civicPlaces.map((place,i)=><article key={place.title}><Photo file={`civic-${i}`} alt={`Ilustrasi ${place.title}, bukan foto lokasi sebenarnya`} className="aspect-[1.18]"/><h3 className="mt-3 text-lg font-bold tracking-tight">{place.title}</h3><p className="mt-1 text-sm leading-relaxed text-moss">{place.text}</p></article>)}
-        </div>
-      </section>
-
-      <section id="peluang" tabIndex={-1} aria-labelledby="opportunity-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-24`}>
-        <ChapterHeading id="opportunity-title" tag="05 / Agenda kajian" title="Apa yang perlu diperiksa?">Empat pertanyaan untuk survei dan perencanaan. Daftar ini belum menetapkan risiko atau kelayakan lokasi.</ChapterHeading>
-        <div className="mt-7 grid gap-x-8 border-t border-forest/20 sm:grid-cols-2">
-          {studyThemes.map(([title,text],i)=><article key={title} className="flex items-start gap-4 border-b border-forest/20 py-5"><span className="text-sm font-bold text-moss">0{i+1}</span><div><h3 className="text-xl font-bold tracking-tight">{title}</h3><p className="mt-1 text-sm leading-relaxed text-moss">{text}</p></div></article>)}
-        </div>
-      </section>
-
-      <section id="desain" tabIndex={-1} aria-labelledby="design-title" className={`${shell} scroll-mt-4 pt-14 sm:pt-24`}>
-        <ChapterHeading id="design-title" tag="06 / Gagasan desain" title="Menguji kemungkinan di tepi air.">Salah satu arah yang bisa diuji: tampungan air dengan tepi bervegetasi dan jalur warga. Diagram ini menjelaskan gagasan, bukan rancangan teknis atau rekomendasi lokasi.</ChapterHeading>
-        <div className="mt-7 grid gap-7 md:grid-cols-2">
-          <SiteComparison />
-          <figure><Photo file="civic-5" alt="Ilustrasi konsep kolam dengan jalur pejalan kaki dan tepian bervegetasi" className="aspect-[640/345] rounded-lg"/><figcaption className="pt-3 text-sm leading-relaxed text-moss">Ilustrasi konsep. Render Twinmotion belum dilampirkan.</figcaption></figure>
-        </div>
-        <a href="#peta" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold underline underline-offset-4">Lihat model SketchUp (GLB) di peta <Icon name="diagonal" size={16}/></a>
+        <SectionTag>Profil kawasan</SectionTag>
+        <h2 id="profile-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-none font-bold tracking-[-.067em]">Mengenal Sarudu–Baras.</h2>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed font-medium text-moss">Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Peta di bawah menunjukkan sebaran fasilitas air, drainase, persampahan, dan sanitasi di area kajian.</p>
+        <dl className="mt-7 grid grid-cols-2 gap-4 border-y border-forest/20 py-5 sm:grid-cols-3">
+          {[['Kecamatan','Sarudu dan Baras'],['Kabupaten','Pasangkayu'],['Lokasi dalam data',`${places.length} titik`]].map(([label,value])=><div key={label}><dt className="text-sm font-semibold text-moss">{label}</dt><dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd></div>)}
+        </dl>
       </section>
 
       <section aria-labelledby="map-title" className="pb-15 pt-14 sm:pb-19 sm:pt-[74px]">
         <div id="peta" tabIndex={-1} className={`${shell} flex scroll-mt-4 flex-wrap items-end justify-between gap-5`}>
           <div>
-            <SectionTag>07 / Peta fasilitas dan model</SectionTag>
-            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Rancangan di dalam peta.</h2>
+            <SectionTag>5 Aspek / Peta interaktif</SectionTag>
+            <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Peta Titik 5 Aspek.</h2>
             <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat detail dan pratinjau model 3D jika tersedia.</p>
           </div>
           <div>
@@ -831,21 +654,7 @@ export default function App() {
         </details>
       </section>
 
-      <PhotoGallery />
-
-      <section id="tentang" tabIndex={-1} aria-labelledby="about-title" className={`${shell} scroll-mt-4 py-14 sm:py-24`}>
-        <ChapterHeading id="about-title" tag="08 / Di balik proyek" title="Dari data ke gagasan.">Studi ini menghubungkan pembacaan kawasan dengan visualisasi usulan. Peta menjadi alat untuk menanyakan apa yang perlu diverifikasi, bukan pengganti survei lapangan.</ChapterHeading>
-        <div className="mt-7 grid gap-5 border-y border-forest/20 py-5 sm:grid-cols-3">
-          {[
-            ['Baca kawasan','Mulai dari shapefile 5 Aspek serta peta dasar OpenFreeMap dan OpenStreetMap.'],
-            ['Pisahkan fakta dan asumsi','Bedakan koordinat yang tersedia, status yang belum terverifikasi, dan visual konseptual.'],
-            ['Uji melalui visual','Hubungkan model SketchUp ke titik yang cocok, lalu susun perbandingan sebelum–sesudah setelah dokumentasi tersedia.'],
-          ].map(([title,text])=><div key={title}><h3 className="font-bold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-moss">{text}</p></div>)}
-        </div>
-        <h3 className="mt-6 text-xl font-bold tracking-tight">Penyusun dan kontak</h3>
-        <p className="mt-1 text-sm leading-relaxed text-moss">Nama penyusun dan kontak proyek belum dipublikasikan.</p>
-      </section>
-
+      <div className="pb-14 sm:pb-20"><PhotoGallery /></div>
     </main>
     <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
