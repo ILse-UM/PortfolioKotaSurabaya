@@ -3,8 +3,11 @@ import type { ReactNode } from 'react'
 import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { areaBounds, chapters, kawasanRows, kawasanText, menuLinks, stats, sumber } from './content'
 import type { Chapter } from './content'
+
+maplibre.setWorkerUrl(workerUrl)
 
 export const basemap = 'https://tiles.openfreemap.org/styles/bright'
 const shell = 'mx-auto w-full max-w-[1440px] px-6 sm:px-12 lg:px-[72px]'
