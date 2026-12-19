@@ -1,9 +1,19 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import shp from 'shpjs'
+
+const GlbPreview = lazy(()=>import('./GlbPreview'))
+const referencePond = { file:'kolam-retensi-lelejae.glb', name:'Kolam Retensi Lelejae' }
+const tpsModel = { file:'tps3r.glb', name:'TPS3R', shared:true }
+const facilityModels: Record<string,{file:string;name:string;shared?:boolean}> = {
+  'IPAM Rencana Bulu Taba': { file:'ipam-bulu-taba.glb', name:'IPAM Rencana Bulu Taba' },
+  IPLT: { file:'iplt-sarudu-baras.glb', name:'IPLT Sarudu–Baras' },
+  'TPS3R 1': tpsModel,
+  'TPS3R 2': tpsModel,
+}
 
 type Point = [number, number]
 type Volume = { rings: Point[][]; base: number; height: number }
@@ -37,7 +47,10 @@ const sourcePoints: [string, number, number, number][] = [
 ]
 const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
   id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[Math.min(symbol,4)],
-  area: '5 Aspek', description: 'Shapefile menyediakan koordinat titik, tanpa geometri untuk model 3D.', volumes: [],
+  area: '5 Aspek', description: facilityModels[name]?.shared
+    ? 'Model referensi TPS3R digunakan pada kedua titik. File tidak menyebut lokasi TPS3R 1 atau TPS3R 2.'
+    : facilityModels[name] ? 'Model GLB dari lampiran ditampilkan di panel pratinjau.' : 'Belum ada model 3D yang terhubung ke titik ini.',
+  volumes: [],
 }))
 const introduction = [
   { title: 'Letak kawasan', image: 'kawasan-4', alt: 'Ilustrasi perbukitan dan rumah di lanskap pedesaan', description: 'Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Kabupaten ini sebelumnya bernama Mamuju Utara.' },
@@ -143,7 +156,7 @@ function LandmarkPopup({ place, angle, onRotate, onClose }: { place: Place; angl
     <h3 id="landmark-popup-title" className="mt-1 break-words pr-10 text-2xl leading-tight font-bold tracking-tight">{place.name}</h3>
     <p className="mt-2 text-sm leading-relaxed font-semibold text-moss">{place.description}</p>
     <p className="mt-2 text-sm font-semibold tabular-nums text-moss">{place.position[1].toFixed(6)}° lintang, {place.position[0].toFixed(6)}° bujur</p>
-    {place.volumes.length>0 && <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
+    {(place.volumes.length>0 || facilityModels[place.name]) && <div className="mt-2 flex items-center gap-2 border-t border-forest/15">
       <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 min-w-0 flex-1 cursor-ew-resize accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>onRotate(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
       <button type="button" onClick={()=>onRotate(35)} aria-label="Reset rotasi" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-forest/10"><Icon name="rotate" size={16}/></button>
     </div>}
@@ -540,16 +553,19 @@ export default function App() {
   const [preview, setPreview] = useState<GalleryPhoto | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [angle, setAngle] = useState(35)
+  const [showReference, setShowReference] = useState(false)
   const landmarkTrigger = useRef<HTMLButtonElement | null>(null)
   const upload = useRef<HTMLInputElement>(null)
   const visible = useMemo(()=>[...places,...imported].filter(p=>filter==='Semua' || p.category===filter),[filter,imported])
   const active = visible.find(p=>p.id===selected) ?? visible[0]
   const detailedPlace = visible.find(place=>place.id===detailsId)
+  const glb = showReference ? referencePond : active ? facilityModels[active.name] : undefined
 
   function selectLandmark(id: string) {
     setSelected(id)
     setAngle(35)
     setDetailsId(null)
+    setShowReference(false)
   }
 
   async function loadFile(file?: File) {
@@ -603,7 +619,7 @@ export default function App() {
           <div>
             <SectionTag>5 Aspek / Peta interaktif</SectionTag>
             <h2 id="map-title" className="mt-3 text-[clamp(38px,6vw,80px)] leading-[.98] font-bold tracking-[-.067em]">Peta Titik 5 Aspek.</h2>
-            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat nama, kategori, dan koordinat dari shapefile.</p>
+            <p className="mt-3 max-w-[550px] text-[15px] leading-relaxed font-semibold text-moss sm:text-base">Jelajahi {places.length} titik Sarudu–Baras. Klik penanda untuk melihat detail dan pratinjau model 3D jika tersedia.</p>
           </div>
           <div>
             <input type="file" hidden ref={upload} accept=".zip,application/zip" onChange={e=>{void loadFile(e.target.files?.[0]);e.currentTarget.value=''}}/>
@@ -612,13 +628,14 @@ export default function App() {
         </div>
         {status && <div className={shell}><p role="status" className="mt-4 border-l-2 border-forest/40 py-2 pl-3 text-sm font-bold">{status}</p></div>}
         <div className={`${shell} mt-6 flex flex-wrap items-center gap-x-4 gap-y-1`} aria-label="Filter landmark">
-          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-bold ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
+          {[...filters,...(imported.length ? ['Impor' as const] : [])].map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null);setAngle(35);setShowReference(false)}} aria-pressed={filter===f} className={`min-h-11 border-b-2 px-1 text-sm font-bold ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest hover:underline'}`}>{f}</button>)}
           <span className="ml-auto py-2 text-sm font-extrabold text-moss">{visible.length} titik</span>
         </div>
         <div className="mt-4 grid border-y border-forest/20 lg:grid-cols-[minmax(0,1fr)_minmax(340px,28vw)]">
-          <MapView visible={visible} selected={active?.id ?? ''} detailsId={detailedPlace?.id} onPick={(id,trigger)=>{
+          <MapView visible={visible} selected={showReference ? '' : active?.id ?? ''} detailsId={detailedPlace?.id} onPick={(id,trigger)=>{
             landmarkTrigger.current = trigger
-            if (id !== active?.id) setAngle(35)
+            if (id !== active?.id || showReference) setAngle(35)
+            setShowReference(false)
             setSelected(id)
             setDetailsId(id)
           }}>
@@ -627,9 +644,18 @@ export default function App() {
               landmarkTrigger.current?.focus({ preventScroll: true })
             }}/>}
           </MapView>
-          <aside aria-label="Pratinjau titik terpilih" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
-            {active && (active.volumes.length ? <Model place={active} angle={angle}/> : <PointPreview place={active}/>)}
+          <aside id="facility-preview" aria-label="Pratinjau fasilitas" className="flex min-w-0 flex-col border-t border-forest/15 lg:border-t-0 lg:border-l">
+            {glb ? <Suspense fallback={<p role="status" className="min-h-[300px] bg-[#eeeeec] p-4 text-sm font-semibold">Memuat penampil 3D…</p>}>
+              <GlbPreview key={glb.file} file={glb.file} name={glb.name} angle={angle}/>
+            </Suspense> : active && (active.volumes.length ? <Model place={active} angle={angle}/> : <PointPreview place={active}/>)}
           </aside>
+        </div>
+        <div className={`${shell} mt-3`}>
+          <button type="button" aria-pressed={showReference} aria-controls="facility-preview" onClick={()=>{setShowReference(!showReference);setDetailsId(null);setAngle(35)}} className="inline-flex min-h-11 items-center gap-2 text-left text-sm font-bold underline underline-offset-4"><Icon name="cube" size={17}/>{showReference ? 'Kembali ke pratinjau titik' : 'Lihat model Kolam Retensi Lelejae'}</button>
+          {showReference && <div className="flex flex-wrap items-center gap-x-5">
+            <p className="text-sm font-medium text-moss">Kolam Retensi Lelejae belum memiliki titik yang cocok di shapefile.</p>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">Rotasi 3D <input className="h-11 accent-forest" type="range" min="0" max="359" value={angle} onChange={event=>setAngle(+event.target.value)} aria-valuetext={`${angle} derajat`}/></label>
+          </div>}
         </div>
         <details className={`${shell} mt-3`}>
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-extrabold">Panduan impor shapefile</summary>
