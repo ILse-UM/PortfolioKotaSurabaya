@@ -490,11 +490,44 @@ function PhotoGallery() {
   </section>
 }
 
+const creators: {id: string; name?: string; role?: string; portrait?: string}[] = [
+  {id:'01'}, {id:'02'}, {id:'03'}, {id:'04'},
+]
+
+function CreatorPortrait({ name, portrait }: { name?: string; portrait?: string }) {
+  const [failed,setFailed] = useState(false)
+  return <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#e3e6e5]">
+    {portrait && !failed ? <img src={portrait} alt={name ? `Potret ${name}` : 'Potret pembuat tugas'} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
+      <svg aria-hidden="true" viewBox="0 0 120 120" fill="none" className="size-full"><circle cx="60" cy="47" r="20" fill="#aeb9bb"/><path d="M19 105c5-21 21-32 41-32s36 11 41 32" stroke="#aeb9bb" strokeWidth="16" strokeLinecap="round"/></svg>}
+  </div>
+}
+
+function CreatorSection() {
+  return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
+    <div className="border-t border-forest/20 pt-8 sm:pt-10">
+      <SectionTag>Kredit proyek</SectionTag>
+      <h2 id="creator-title" className="mt-3 text-[clamp(34px,5.5vw,70px)] leading-none font-bold tracking-[-.067em]">Pembuat website.</h2>
+    </div>
+    <p className="mt-3 text-sm text-moss">Nama, peran, dan foto penyusun belum dicantumkan.</p>
+    <div role="region" aria-label="Daftar pembuat website" tabIndex={0} className="mt-6 overflow-x-auto px-1 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:overflow-visible">
+      <ul className="flex min-w-max gap-8 pr-1 sm:gap-11 md:grid md:min-w-0 md:grid-cols-4 md:gap-9">
+        {creators.map(({id,name,role,portrait},i)=><li key={id} className="relative w-[132px] text-center sm:w-[162px] md:w-auto">
+          {i>0 && <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute top-16 -left-4 size-7 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca] sm:top-20 sm:-left-[22px] sm:size-9 md:top-[calc((100%-52px)/2)] md:-left-[18px]"><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>}
+          <div className="mx-auto max-w-[210px]"><CreatorPortrait name={name} portrait={portrait}/></div>
+          <h3 className="mt-3 text-base font-bold tracking-tight">{name || `Kreator ${id}`}</h3>
+          <p className="mt-1 text-sm text-moss">{role || 'Peran belum diisi'}</p>
+        </li>)}
+      </ul>
+    </div>
+  </section>
+}
+
 const sectionLinks = [
   { id: 'beranda', label: 'Beranda' },
   { id: 'profil', label: 'Profil Kawasan' },
   { id: 'peta', label: 'Peta Interaktif' },
   { id: 'galeri', label: 'Galeri' },
+  { id: 'kreator', label: 'Pembuat Website' },
 ] as const
 
 function SectionRail() {
@@ -513,7 +546,7 @@ function SectionRail() {
         if (element && element.getBoundingClientRect().top <= readingLine) current = id
       }
       const atBottom = window.scrollY > 0 && Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2
-      setActive(atBottom ? 'galeri' : current)
+      setActive(atBottom ? 'kreator' : current)
       setOverVideo((hero?.getBoundingClientRect().bottom ?? 0) > window.innerHeight / 2)
     }
     function queueUpdate() {
@@ -655,6 +688,7 @@ export default function App() {
       </section>
 
       <div className="pb-14 sm:pb-20"><PhotoGallery /></div>
+      <CreatorSection />
     </main>
     <footer className="border-t border-forest/20 bg-paper text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-9`}>
