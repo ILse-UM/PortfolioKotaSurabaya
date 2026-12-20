@@ -247,33 +247,38 @@ function VideoStage() {
   </section>
 }
 
-const creators: {id: string; name?: string; role?: string; portrait?: string}[] = [
-  {id:'01'}, {id:'02'}, {id:'03'}, {id:'04'},
+const creators: {id: string; name: string; role: string; nrp: string; portrait?: string}[] = [
+  {id:'01', name:'Hafizh Zaky Handoko', role:'Ketua Tim', nrp:'5014231106'},
+  {id:'02', name:'Muhammad Hizza Aryaafi Tsaqif', role:'Anggota', nrp:'5014231062'},
+  {id:'03', name:'Made Wianda Indiraningtyas', role:'Anggota', nrp:'5014231105'},
+  {id:'04', name:'Ghefira Fahdah', role:'Anggota', nrp:'5014231113'},
+  {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Anggota', nrp:'5014231121'},
 ]
 
-function CreatorPortrait({ name, portrait }: { name?: string; portrait?: string }) {
+function CreatorPortrait({ name, portrait }: { name: string; portrait?: string }) {
   const [failed,setFailed] = useState(false)
-  return <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#e3e6e5]">
-    {portrait && !failed ? <img src={portrait} alt={name ? `Potret ${name}` : 'Potret pembuat tugas'} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
-      <svg aria-hidden="true" viewBox="0 0 120 120" fill="none" className="size-full"><circle cx="60" cy="47" r="20" fill="#aeb9bb"/><path d="M19 105c5-21 21-32 41-32s36 11 41 32" stroke="#aeb9bb" strokeWidth="16" strokeLinecap="round"/></svg>}
+  const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
+  return <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#e3e6e5] ring-8 ring-[#fbf9ee]">
+    {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
+      <span aria-hidden="true" className="font-serif text-4xl text-moss sm:text-5xl">{initials}</span>}
   </div>
 }
 
 function CreatorSection() {
+  const card = (c: (typeof creators)[number]) => <li key={c.id} className="w-[150px] text-center sm:w-[210px]">
+    <CreatorPortrait name={c.name} portrait={c.portrait}/>
+    <h3 className="mt-4 text-base font-bold tracking-tight">{c.name}</h3>
+    <p className="mt-1 text-sm text-moss">{c.role} · {c.nrp}</p>
+  </li>
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
-      <SectionHeading id="creator-title">Kredit proyek</SectionHeading>
+      <SectionHeading id="creator-title">Tim</SectionHeading>
     </div>
-    <p className="mt-3 text-sm text-moss">Nama, peran, dan foto penyusun belum dicantumkan.</p>
-    <div role="region" aria-label="Daftar pembuat website" tabIndex={0} className="mt-6 overflow-x-auto px-1 pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest md:overflow-visible">
-      <ul className="flex min-w-max gap-8 pr-1 sm:gap-11 md:grid md:min-w-0 md:grid-cols-4 md:gap-9">
-        {creators.map(({id,name,role,portrait},i)=><li key={id} className="relative w-[132px] text-center sm:w-[162px] md:w-auto">
-          {i>0 && <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute top-16 -left-4 size-7 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca] sm:top-20 sm:-left-[22px] sm:size-9 md:top-[calc((100%-52px)/2)] md:-left-[18px]"><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>}
-          <div className="mx-auto max-w-[210px]"><CreatorPortrait name={name} portrait={portrait}/></div>
-          <h3 className="mt-3 text-base font-bold tracking-tight">{name || `Kreator ${id}`}</h3>
-          <p className="mt-1 text-sm text-moss">{role || 'Peran belum diisi'}</p>
-        </li>)}
-      </ul>
+    <p className="mt-3 text-sm text-moss">PT Svara Bumi Consultant, Departemen Teknik Lingkungan, ITS.</p>
+    <div className="relative mt-10 rounded-3xl bg-[#fbf9ee] px-4 py-10 sm:py-14">
+      <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute top-1/2 left-1/2 size-24 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca] sm:size-32"><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>
+      <ul className="relative flex flex-wrap justify-center gap-x-8 gap-y-10 sm:gap-x-16">{creators.slice(0,2).map(card)}</ul>
+      <ul className="relative mt-10 flex flex-wrap justify-center gap-x-8 gap-y-10 sm:gap-x-12">{creators.slice(2).map(card)}</ul>
     </div>
   </section>
 }
