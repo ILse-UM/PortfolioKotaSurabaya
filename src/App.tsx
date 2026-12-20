@@ -259,14 +259,10 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
   const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
   return <figure className="text-center">
     <div className="relative aspect-square">
-      <div className="absolute inset-[5%] overflow-hidden rounded-full bg-[#e3e6e5]">
+      <div className="absolute inset-0 overflow-hidden rounded-full border-2 border-forest bg-[#e3e6e5]">
         {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
           <span aria-hidden="true" className="grid size-full place-items-center font-serif text-4xl text-moss">{initials}</span>}
       </div>
-      <svg aria-hidden="true" viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" stroke="#1c1917" strokeLinecap="round" style={{ filter: 'url(#brush)' }}>
-        <path d="M50 2.5A47.5 47.5 0 1 1 3.2 58" strokeWidth="2.6"/>
-        <path d="M5 66A47.5 47.5 0 0 1 20 17" strokeWidth="1.6" opacity=".8"/>
-      </svg>
     </div>
     <figcaption className="mt-4 text-balance"><span className="block text-sm font-bold leading-tight">{name}</span><span className="mt-1 block text-xs text-moss">{role}</span></figcaption>
   </figure>
@@ -274,7 +270,6 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
 
 function CreatorSection() {
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
-    <svg width="0" height="0" aria-hidden="true" className="absolute"><filter id="brush" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></svg>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
       <SectionHeading id="creator-title">Tim</SectionHeading>
     </div>
