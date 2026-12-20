@@ -123,7 +123,6 @@ function ModelDialog({ place, onClose }: { place: Place | null; onClose: () => v
           <GlbPreview key={model.file} file={model.file} name={model.name}/>
         </Suspense>
       </div>
-      <p className="px-5 py-3 text-xs text-moss sm:px-8">Seret untuk memutar, scroll atau cubit dua jari untuk zoom, geser dua jari untuk menggeser.</p>
     </div>}
   </dialog>
 }
@@ -304,7 +303,6 @@ export default function App() {
       <section aria-labelledby="map-title" className="pb-20 pt-24 sm:pb-28 sm:pt-36">
         <div id="peta" tabIndex={-1} className={`${shell} scroll-mt-14 text-center`}>
           <Reveal><SectionHeading id="map-title">Peta fasilitas</SectionHeading></Reveal>
-          <Reveal delay={120}><p className="mx-auto mt-6 max-w-xl text-base leading-[1.9] text-moss">Pilih penanda. Titik yang punya model 3D membuka jendela pratinjau besar.</p></Reveal>
         </div>
         <div className={`${shell} mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1`} aria-label="Filter fasilitas">
           {filters.map(f=><button type="button" key={f} onClick={()=>{setFilter(f);setDetailsId(null)}} aria-pressed={filter===f} className={`min-h-11 border-b px-2 text-sm font-medium tracking-wide ${filter===f ? 'border-forest text-forest' : 'border-transparent text-moss hover:text-forest'}`}>{f}</button>)}
@@ -330,7 +328,7 @@ export default function App() {
     <footer className="border-t border-forest/15 bg-paper pb-11 text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-10`}>
         <p className="font-serif text-2xl tracking-[.2em] uppercase">Sarudu·Baras</p>
-        <p className="text-sm text-moss">Pasangkayu, Sulawesi Barat · Visual ilustratif</p>
+        <p className="text-sm text-moss">Pasangkayu, Sulawesi Barat</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
     </footer>

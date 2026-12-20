@@ -92,7 +92,6 @@ export function CardStack() {
     <div className="absolute inset-0 bg-black/40" />
     <div className="absolute left-6 top-20 z-30 max-w-[15rem] sm:left-12 lg:left-[72px]">
       <p className="text-xs font-semibold tracking-[.2em] uppercase">Galeri</p>
-      <p className="mt-3 text-sm leading-relaxed text-white/80">Visual ilustratif, bukan foto lapangan.</p>
     </div>
     <div className="absolute inset-x-0 top-[50%] -translate-y-1/2 grid place-items-center">
       <div className="relative aspect-[3/4] w-[min(56vw,300px)] sm:w-[min(30vw,360px)]">
