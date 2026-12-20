@@ -169,6 +169,9 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
       timer = setTimeout(()=>setFailed(true), 14000)
       map.on('load', () => {
         if (timer) clearTimeout(timer)
+        map!.addSource('kawasan', { type: 'geojson', data: '/kawasan.geojson' })
+        map!.addLayer({ id: 'kawasan-fill', type: 'fill', source: 'kawasan', paint: { 'fill-color': '#ffffff', 'fill-opacity': .07 } })
+        map!.addLayer({ id: 'kawasan-line', type: 'line', source: 'kawasan', paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': .9, 'line-dasharray': [3, 2] } })
         setFailed(false)
         setReady(true)
       })
