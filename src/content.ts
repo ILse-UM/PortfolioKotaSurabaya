@@ -2,17 +2,17 @@
 
 export const stats = [
   { value: 451.64, decimals: 2, unit: 'km²', label: 'Luas kawasan' },
-  { value: 40521, decimals: 0, unit: 'jiwa', label: 'Penduduk, 2024' },
-  { value: 90, decimals: 0, unit: 'jiwa/km²', label: 'Kepadatan rata-rata' },
+  { value: 42702, decimals: 0, unit: 'jiwa', label: 'Penduduk, proyeksi 2026' },
+  { value: 95, decimals: 0, unit: 'jiwa/km²', label: 'Kepadatan rata-rata' },
   { value: 19, decimals: 0, unit: 'desa', label: 'Di tiga kecamatan' },
 ]
 
 export const kawasanText = 'Kawasan Transmigrasi Sarudu Baras terletak di Kabupaten Pasangkayu, Sulawesi Barat. Ia mencakup Kecamatan Baras, Bulu Taba, dan Lariang: dataran rendah di tepi Selat Makassar, perbukitan hingga 255 meter di bagian dalam, dan kebun sawit yang menopang ekonominya.'
 
 export const kawasanRows: [string, string][] = [
-  ['Baras', '6 desa · 21.152 jiwa (2024)'],
-  ['Bulu Taba', '6 desa · 11.144 jiwa (2024)'],
-  ['Lariang', '7 desa · 8.225 jiwa (2024)'],
+  ['Baras', '6 desa · 22.650 jiwa (2026)'],
+  ['Bulu Taba', '6 desa · 11.451 jiwa (2026)'],
+  ['Lariang', '7 desa · 8.600 jiwa (2026)'],
   ['Sungai', '27 sungai, termasuk Sungai Lariang sepanjang sekitar 245 km'],
 ]
 
