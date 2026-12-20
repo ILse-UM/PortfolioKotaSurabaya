@@ -1,19 +1,19 @@
 // Isi situs terpisah dari kode. Ganti teks di sini tanpa menyentuh komponen.
 
 export const stats = [
-  { value: 376.93, decimals: 2, unit: 'km²', label: 'Luas dua kecamatan' },
-  { value: 38576, decimals: 0, unit: 'jiwa', label: 'Penduduk, Sensus 2020' },
-  { value: 102, decimals: 0, unit: 'jiwa/km²', label: 'Kepadatan rata-rata' },
-  { value: 2, decimals: 0, unit: 'kecamatan', label: 'Sarudu dan Baras' },
+  { value: 451.64, decimals: 2, unit: 'km²', label: 'Luas kawasan' },
+  { value: 40521, decimals: 0, unit: 'jiwa', label: 'Penduduk, 2024' },
+  { value: 90, decimals: 0, unit: 'jiwa/km²', label: 'Kepadatan rata-rata' },
+  { value: 19, decimals: 0, unit: 'desa', label: 'Di tiga kecamatan' },
 ]
 
-export const kawasanText = 'Sarudu dan Baras adalah dua kecamatan di Kabupaten Pasangkayu, Sulawesi Barat. Keduanya membentang di pesisir barat Pulau Sulawesi, menghadap Selat Makassar, dengan sungai, kebun, dan permukiman yang tumbuh di sepanjang satu jalan.'
+export const kawasanText = 'Kawasan Transmigrasi Sarudu Baras terletak di Kabupaten Pasangkayu, Sulawesi Barat. Ia mencakup Kecamatan Baras, Bulu Taba, dan Lariang: dataran rendah di tepi Selat Makassar, perbukitan hingga 255 meter di bagian dalam, dan kebun sawit yang menopang ekonominya.'
 
 export const kawasanRows: [string, string][] = [
-  ['Sarudu', '99,06 km² · 15.902 jiwa (2020)'],
-  ['Baras', '277,87 km² · 22.674 jiwa (2020)'],
-  ['Kabupaten', 'Pasangkayu, Sulawesi Barat'],
-  ['Pantai', 'Selat Makassar di sebelah barat'],
+  ['Baras', '6 desa · 21.152 jiwa (2024)'],
+  ['Bulu Taba', '6 desa · 11.144 jiwa (2024)'],
+  ['Lariang', '7 desa · 8.225 jiwa (2024)'],
+  ['Sungai', '27 sungai, termasuk Sungai Lariang sepanjang sekitar 245 km'],
 ]
 
 // Batas kasar area kajian dari titik 5 Aspek: [barat, selatan, timur, utara]
@@ -31,7 +31,7 @@ export type Chapter = {
 export const chapters: Chapter[] = [
   {
     id: 'pesisir', title: 'Pesisir yang menghadap Selat Makassar',
-    body: 'Sungai-sungai turun dari perbukitan, melewati kebun dan kampung, lalu bermuara ke laut. Di tepi air inilah orang pertama kali menetap.',
+    body: 'Baras dan Lariang menghadap Selat Makassar, sedangkan Bulu Taba seluruhnya di daratan. Dua puluh tujuh sungai turun dari perbukitan setinggi 255 meter, melewati kebun dan kampung, lalu bermuara ke laut. Sungai Lariang, salah satu yang terpanjang di Sulawesi, menempuh sekitar 245 km.',
     center: [119.345, -1.52], zoom: 10.6, highlight: 'sungai',
   },
   {
@@ -46,21 +46,14 @@ export const chapters: Chapter[] = [
   },
   {
     id: 'transmigran', title: 'Orang-orang yang datang',
-    body: 'Di Baras, transmigrasi membuka permukiman baru lewat skema Kawasan Terpadu Mandiri. Pendatang dari Jawa, Bali, dan Nusa Tenggara Timur tinggal berdampingan dengan penduduk yang sudah lebih dulu ada, termasuk orang Pahou.',
+    body: 'Di Baras, transmigrasi membuka permukiman baru lewat skema Kawasan Terpadu Mandiri. Warga NTT, Toraja, Bali, Jawa, Mandar, Bugis, dan Kaili hidup berdampingan dengan penduduk yang sudah lebih dulu ada, termasuk orang Pahou, dengan gotong royong dan musyawarah sebagai perekat.',
     center: [119.37, -1.49], zoom: 11.6, highlight: 'permukiman',
   },
   {
     id: 'sawit', title: 'Kebun yang menggerakkan daerah',
-    body: 'Sawit menjadi penggerak ekonomi Pasangkayu. Di Baras saja, satu perusahaan mengelola sekitar 8.823 hektare, hampir sepertiga luas kecamatan.',
+    body: 'Sawit menjadi penggerak ekonomi kawasan. Kebun rakyat di Bulu Taba seluas 11.570 hektare dan di Lariang 8.904 hektare, sementara pabrik pengolahan sawit berdiri di Desa Motu, Baras.',
     center: [119.42, -1.52], zoom: 10.2, highlight: 'ekonomi',
   },
-]
-
-export const sumber: [string, string][] = [
-  ['BPS Kabupaten Pasangkayu', 'https://pasangkayukab.bps.go.id'],
-  ['Setkab: perubahan nama Kabupaten Mamuju Utara', 'https://setkab.go.id/?p=123492'],
-  ['Transmigrasi di Baras (Komunitas, UNNES)', 'https://journal.unnes.ac.id/nju/komunitas/article/view/13487/0'],
-  ['Mongabay: orang Pahou dan kebun sawit di Baras', 'https://mongabay.co.id/2020/11/03/orang-pahou-hidup-sulit-kala-ada-perusahaan-sawit/'],
 ]
 
 export const menuLinks = [

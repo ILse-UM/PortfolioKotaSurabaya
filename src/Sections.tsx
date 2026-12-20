@@ -4,7 +4,7 @@ import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { areaBounds, chapters, kawasanRows, kawasanText, menuLinks, stats, sumber } from './content'
+import { areaBounds, chapters, kawasanRows, kawasanText, menuLinks, stats } from './content'
 import type { Chapter } from './content'
 
 maplibre.setWorkerUrl(workerUrl)
@@ -175,7 +175,7 @@ function OrientationMap() {
     return () => { clearTimeout(timer); cancelAnimationFrame(raf); map?.remove(); map = undefined }
   }, [])
   return <div className="relative h-[52svh] min-h-[320px] overflow-hidden bg-[#e8e2d8]">
-    <div ref={host} style={{ position: 'absolute', inset: 0 }} role="img" aria-label="Peta orientasi: Sarudu dan Baras di pesisir barat Sulawesi" />
+    <div ref={host} style={{ position: 'absolute', inset: 0 }} role="img" aria-label="Peta orientasi: Kawasan Transmigrasi Sarudu Baras di pesisir barat Sulawesi" />
     {failed && <p role="status" className="absolute inset-x-4 bottom-4 bg-paper px-4 py-3 text-sm">Peta tidak termuat. Area kajian ada di pesisir barat Sulawesi Barat.</p>}
   </div>
 }
@@ -183,7 +183,7 @@ function OrientationMap() {
 export function Kawasan() {
   return <section id="kawasan" tabIndex={-1} aria-labelledby="kawasan-title" className="scroll-mt-14 bg-paper pt-24 sm:pt-36">
     <div className={`${shell} text-center`}>
-      <Reveal><h2 id="kawasan-title" className="mx-auto max-w-4xl font-serif text-[clamp(34px,5.4vw,76px)] leading-[1.08] font-light tracking-[-.01em]">Dua kecamatan, <em className="font-light">satu</em> garis pantai</h2></Reveal>
+      <Reveal><h2 id="kawasan-title" className="mx-auto max-w-4xl font-serif text-[clamp(34px,5.4vw,76px)] leading-[1.08] font-light tracking-[-.01em]">Tiga kecamatan, <em className="font-light">satu</em> kawasan</h2></Reveal>
       <Reveal delay={150}><p className="mx-auto mt-8 max-w-2xl text-base leading-[1.9] text-moss sm:text-lg">{kawasanText}</p></Reveal>
     </div>
     <dl className={`${shell} mt-20 grid grid-cols-2 gap-y-12 border-y border-forest/15 py-14 lg:grid-cols-4`}>
@@ -201,7 +201,6 @@ export function Kawasan() {
         </ul>
       </Reveal>
     </div>
-    <p className={`${shell} mt-4 text-xs text-moss`}>Sumber angka: BPS Kabupaten Pasangkayu, Sensus Penduduk 2020.</p>
   </section>
 }
 
@@ -277,6 +276,5 @@ export function CeritaPeta() {
         </Reveal>
       </li>)}
     </ol>
-    <p className="relative z-10 bg-paper px-6 py-5 text-xs leading-relaxed text-moss sm:px-12 lg:px-[72px]">Sumber: {sumber.map(([t, u], i) => <span key={u}>{i > 0 && ' · '}<a href={u} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-forest">{t}</a></span>)}</p>
   </section>
 }
