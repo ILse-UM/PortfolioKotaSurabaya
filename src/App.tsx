@@ -257,30 +257,31 @@ const creators: {id: string; name: string; role: string; nrp: string; portrait?:
 function CreatorPortrait({ name, role, portrait }: { name: string; role: string; portrait?: string }) {
   const [failed,setFailed] = useState(false)
   const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
-  return <div className="relative size-(--d) shrink-0 overflow-hidden rounded-full bg-[#8d9b99]">
-    {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
-      <span aria-hidden="true" className="absolute inset-0 grid place-items-center pb-8 font-serif text-5xl text-white/80">{initials}</span>}
-    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/40 to-transparent px-[14%] pt-8 pb-[11%] text-center text-white">
-      <h3 className="text-[13px] leading-tight font-bold text-balance sm:text-sm">{name}</h3>
-      <p className="mt-0.5 text-[11px] text-white/80">{role}</p>
+  return <figure className="text-center">
+    <div className="relative aspect-square">
+      <div className="absolute inset-[5%] overflow-hidden rounded-full bg-[#e3e6e5]">
+        {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
+          <span aria-hidden="true" className="grid size-full place-items-center font-serif text-4xl text-moss">{initials}</span>}
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" stroke="#1c1917" strokeLinecap="round" style={{ filter: 'url(#brush)' }}>
+        <path d="M50 2.5A47.5 47.5 0 1 1 3.2 58" strokeWidth="2.6"/>
+        <path d="M5 66A47.5 47.5 0 0 1 20 17" strokeWidth="1.6" opacity=".8"/>
+      </svg>
     </div>
-  </div>
+    <figcaption className="mt-4 text-balance"><span className="block text-sm font-bold leading-tight">{name}</span><span className="mt-1 block text-xs text-moss">{role}</span></figcaption>
+  </figure>
 }
 
 function CreatorSection() {
-  const card = (c: (typeof creators)[number]) => <li key={c.id}><CreatorPortrait name={c.name} role={c.role} portrait={c.portrait}/></li>
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
+    <svg width="0" height="0" aria-hidden="true" className="absolute"><filter id="brush" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></svg>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
       <SectionHeading id="creator-title">Tim</SectionHeading>
     </div>
     <p className="mt-3 text-sm text-moss">PT Svara Bumi Consultant, Departemen Teknik Lingkungan, ITS.</p>
-    <div className="mt-12 flex justify-center [--d:min(30vw,230px)]">
-      <div className="relative" style={{ width: 'calc(var(--d) * 3)', height: 'calc(var(--d) * 1.866)' }}>
-        <ul className="absolute top-0 left-1/2 flex -translate-x-1/2">{creators.slice(0,2).map(card)}</ul>
-        <ul className="absolute left-0 flex" style={{ top: 'calc(var(--d) * .866)' }}>{creators.slice(2).map(card)}</ul>
-        <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca]" style={{ top: 'calc(var(--d) * .789)', width: 'calc(var(--d) * .26)', height: 'calc(var(--d) * .26)' }}><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>
-      </div>
-    </div>
+    <ul className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-10 sm:flex-nowrap sm:gap-x-8">
+      {creators.map(c => <li key={c.id} className="w-[140px] sm:w-0 sm:max-w-[200px] sm:flex-1"><CreatorPortrait name={c.name} role={c.role} portrait={c.portrait}/></li>)}
+    </ul>
   </section>
 }
 
