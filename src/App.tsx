@@ -259,7 +259,7 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
   const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
   return <figure className="text-center">
     <div className="relative aspect-square">
-      <div className="absolute inset-0 overflow-hidden rounded-full border-2 border-forest bg-[#e3e6e5]">
+      <div className="absolute inset-0 overflow-hidden rounded-full border-[6px] border-flame bg-[#ebe5da]">
         {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
           <span aria-hidden="true" className="grid size-full place-items-center font-serif text-4xl text-moss">{initials}</span>}
       </div>
