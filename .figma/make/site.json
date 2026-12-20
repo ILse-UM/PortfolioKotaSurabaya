@@ -1,10 +1,12 @@
 {
-  "description": "Explore Surabaya through a city portfolio featuring an interactive 2D map, key locations, and 3D previews of selected buildings.",
+  "description": "Kenali Kawasan Transmigrasi Sarudu Baras di Kabupaten Pasangkayu, Sulawesi Barat, melalui profil kawasan dan peta interaktif 5 Aspek.",
   "robots": {
     "index": false
   },
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
-  }
+  },
+  "title": "Sarudu Baras",
+  "language": "id"
 }
