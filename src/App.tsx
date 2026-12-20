@@ -254,30 +254,32 @@ const creators: {id: string; name: string; role: string; nrp: string; portrait?:
   {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Anggota', nrp:'5014231121'},
 ]
 
-function CreatorPortrait({ name, portrait }: { name: string; portrait?: string }) {
+function CreatorPortrait({ name, role, portrait }: { name: string; role: string; portrait?: string }) {
   const [failed,setFailed] = useState(false)
   const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
-  return <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#e3e6e5] ring-8 ring-[#fbf9ee]">
+  return <div className="relative size-(--d) shrink-0 overflow-hidden rounded-full bg-[#8d9b99]">
     {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
-      <span aria-hidden="true" className="font-serif text-4xl text-moss sm:text-5xl">{initials}</span>}
+      <span aria-hidden="true" className="absolute inset-0 grid place-items-center pb-8 font-serif text-5xl text-white/80">{initials}</span>}
+    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/40 to-transparent px-[14%] pt-8 pb-[11%] text-center text-white">
+      <h3 className="text-[13px] leading-tight font-bold text-balance sm:text-sm">{name}</h3>
+      <p className="mt-0.5 text-[11px] text-white/80">{role}</p>
+    </div>
   </div>
 }
 
 function CreatorSection() {
-  const card = (c: (typeof creators)[number]) => <li key={c.id} className="w-[150px] text-center sm:w-[210px]">
-    <CreatorPortrait name={c.name} portrait={c.portrait}/>
-    <h3 className="mt-4 text-base font-bold tracking-tight">{c.name}</h3>
-    <p className="mt-1 text-sm text-moss">{c.role} · {c.nrp}</p>
-  </li>
+  const card = (c: (typeof creators)[number]) => <li key={c.id}><CreatorPortrait name={c.name} role={c.role} portrait={c.portrait}/></li>
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
       <SectionHeading id="creator-title">Tim</SectionHeading>
     </div>
     <p className="mt-3 text-sm text-moss">PT Svara Bumi Consultant, Departemen Teknik Lingkungan, ITS.</p>
-    <div className="relative mt-10 rounded-3xl bg-[#fbf9ee] px-4 py-10 sm:py-14">
-      <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute top-1/2 left-1/2 size-24 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca] sm:size-32"><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>
-      <ul className="relative flex flex-wrap justify-center gap-x-8 gap-y-10 sm:gap-x-16">{creators.slice(0,2).map(card)}</ul>
-      <ul className="relative mt-10 flex flex-wrap justify-center gap-x-8 gap-y-10 sm:gap-x-12">{creators.slice(2).map(card)}</ul>
+    <div className="mt-12 flex justify-center [--d:min(30vw,230px)]">
+      <div className="relative" style={{ width: 'calc(var(--d) * 3)', height: 'calc(var(--d) * 1.866)' }}>
+        <ul className="absolute top-0 left-1/2 flex -translate-x-1/2">{creators.slice(0,2).map(card)}</ul>
+        <ul className="absolute left-0 flex" style={{ top: 'calc(var(--d) * .866)' }}>{creators.slice(2).map(card)}</ul>
+        <svg aria-hidden="true" viewBox="0 0 40 40" className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 fill-[#a9bdca]" style={{ top: 'calc(var(--d) * .789)', width: 'calc(var(--d) * .26)', height: 'calc(var(--d) * .26)' }}><path d="M20 1c2 12 7 17 19 19-12 2-17 7-19 19C18 27 13 22 1 20 13 18 18 13 20 1Z"/></svg>
+      </div>
     </div>
   </section>
 }
