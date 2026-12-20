@@ -4,10 +4,11 @@
 @theme {
   --font-sans: 'Inter', Arial, sans-serif;
   --font-serif: 'Cormorant Garamond', Georgia, serif;
-  --color-paper: #f5f1ea;
-  --color-forest: #2a2522;
-  --color-moss: #6a615a;
-  --color-flame: #b0766f;
+  --color-paper: #f7f8f3;
+  --color-forest: #12291c;
+  --color-moss: #52645a;
+  --color-flame: #14679f;
+  --color-sun: #f7b120;
 }
 
 @layer base {

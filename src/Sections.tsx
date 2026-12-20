@@ -67,7 +67,7 @@ export function TopBar() {
 }
 
 export function CtaBar() {
-  return <a href="#peta" className="fixed inset-x-0 bottom-0 z-30 flex h-11 items-center justify-center gap-3 bg-flame text-sm font-medium tracking-wide text-white motion-safe:transition-colors hover:bg-forest">Jelajahi peta <span aria-hidden="true">→</span></a>
+  return <a href="#peta" className="fixed inset-x-0 bottom-0 z-30 flex h-11 items-center justify-center gap-3 border-t-[3px] border-sun bg-flame text-sm font-medium tracking-wide text-white motion-safe:transition-colors hover:bg-forest">Jelajahi peta <span aria-hidden="true">→</span></a>
 }
 
 /* ---------- Galeri: tumpukan kartu miring + tab bernomor ---------- */
@@ -157,8 +157,8 @@ function OrientationMap() {
       map.on('load', () => {
         clearTimeout(timer); setFailed(false)
         map!.addSource('pt', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [(w + e) / 2, (s + n) / 2] } } })
-        map!.addLayer({ id: 'pt-ring', type: 'circle', source: 'pt', paint: { 'circle-radius': 10, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#b0766f', 'circle-stroke-width': 2 } })
-        map!.addLayer({ id: 'pt-dot', type: 'circle', source: 'pt', paint: { 'circle-radius': 9, 'circle-color': '#b0766f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } })
+        map!.addLayer({ id: 'pt-ring', type: 'circle', source: 'pt', paint: { 'circle-radius': 10, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#14679f', 'circle-stroke-width': 2 } })
+        map!.addLayer({ id: 'pt-dot', type: 'circle', source: 'pt', paint: { 'circle-radius': 9, 'circle-color': '#14679f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } })
         if (!reduced()) {
           const start = performance.now()
           const tick = (t: number) => {
@@ -173,7 +173,7 @@ function OrientationMap() {
     } catch { setFailed(true) }
     return () => { clearTimeout(timer); cancelAnimationFrame(raf); map?.remove(); map = undefined }
   }, [])
-  return <div className="relative h-[70svh] min-h-[420px] lg:h-[88svh] overflow-hidden bg-[#e8e2d8]">
+  return <div className="relative h-[70svh] min-h-[420px] lg:h-[88svh] overflow-hidden bg-[#e3e9df]">
     <div ref={host} style={{ position: 'absolute', inset: 0 }} role="img" aria-label="Peta orientasi: Kawasan Transmigrasi Sarudu Baras di pesisir barat Sulawesi" />
     {failed && <p role="status" className="absolute inset-x-4 bottom-4 bg-paper px-4 py-3 text-sm">Peta tidak termuat. Area kajian ada di pesisir barat Sulawesi Barat.</p>}
   </div>
@@ -268,7 +268,7 @@ export function CeritaPeta() {
   }, [active, ready])
 
   return <section id="cerita" tabIndex={-1} aria-label="Cerita lewat peta" className="relative mt-24 scroll-mt-14 sm:mt-36">
-    <div className="sticky top-0 h-svh w-full bg-[#e8e2d8]">
+    <div className="sticky top-0 h-svh w-full bg-[#e3e9df]">
       <div ref={host} style={{ position: 'absolute', inset: 0 }} role="img" aria-label={`Peta cerita: ${chapters[active].title}`} />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent" />
       {failed && !ready && <p role="status" className="absolute inset-0 grid place-items-center p-6 text-center text-sm">Peta tidak termuat. Ceritanya tetap bisa dibaca.</p>}

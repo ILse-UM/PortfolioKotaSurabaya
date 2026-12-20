@@ -251,7 +251,7 @@ function VideoStage() {
 }
 
 const creators: {id: string; name: string; role: string; nrp: string; portrait?: string}[] = [
-  {id:'01', name:'Hafizh Zaky Handoko', role:'Ketua Tim, Tenaga Ahli Pengelolaan Kualitas Udara', nrp:'5014231106'},
+  {id:'01', name:'Hafizh Zaky Handoko', role:'Ketua Tim, Tenaga Ahli Pengelolaan Kualitas Udara', nrp:'5014231106', portrait:'/tim/zaky.webp'},
   {id:'02', name:'Muhammad Hizza Aryaafi Tsaqif', role:'Tenaga Ahli Sistem Drainase', nrp:'5014231062', portrait:'/tim/hizza.webp'},
   {id:'03', name:'Made Wianda Indiraningtyas', role:'Tenaga Ahli Pengelolaan Limbah Padat dan B3', nrp:'5014231105', portrait:'/tim/made.webp'},
   {id:'04', name:'Ghefira Fahdah', role:'Tenaga Ahli Sistem Penyediaan Air Minum', nrp:'5014231113', portrait:'/tim/ghefira.webp'},
@@ -262,8 +262,8 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
   const [failed,setFailed] = useState(false)
   const initials = name.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')
   return <figure className="text-center">
-    <div className="relative aspect-square">
-      <div className="absolute inset-0 overflow-hidden rounded-full border-[6px] border-[#fdfcf8] bg-[#ebe5da]">
+    <div className="relative aspect-[3/4]">
+      <div className="absolute inset-0 overflow-hidden rounded-full border-[6px] border-white bg-[#e7ece3] shadow-sm">
         {portrait && !failed ? <img src={portrait} alt={`Potret ${name}`} loading="lazy" onError={()=>setFailed(true)} className="size-full object-cover"/> :
           <span aria-hidden="true" className="grid size-full place-items-center font-serif text-4xl text-moss">{initials}</span>}
       </div>
@@ -297,9 +297,10 @@ function CreatorSection() {
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
       <SectionHeading id="creator-title">Tim</SectionHeading>
     </div>
-    <p className="mt-3 text-sm text-moss">PT Svara Bumi Consultant, Departemen Teknik Lingkungan, ITS.</p>
-    <ul className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-10 sm:flex-nowrap sm:gap-x-8">
-      {creators.map(c => <li key={c.id} className="w-[140px] sm:w-0 sm:max-w-[200px] sm:flex-1"><CreatorPortrait name={c.name} role={c.role} portrait={c.portrait}/></li>)}
+    <img src="/logo-svara-bumi.webp" alt="PT Svara Bumi Konsultan" width="600" height="173" className="mt-4 h-14 w-auto mix-blend-multiply sm:h-16"/>
+    <p className="mt-3 text-sm text-moss">Departemen Teknik Lingkungan, ITS.</p>
+    <ul className="mt-12 flex flex-wrap justify-center gap-x-4 gap-y-10 sm:-mx-7 sm:flex-nowrap lg:-mx-12">
+      {creators.map(c => <li key={c.id} className="w-[150px] sm:w-0 sm:max-w-[260px] sm:flex-1"><CreatorPortrait name={c.name} role={c.role} portrait={c.portrait}/></li>)}
     </ul>
   </section>
 }
@@ -351,6 +352,7 @@ export default function App() {
     <footer className="border-t border-forest/15 bg-paper pb-11 text-forest">
       <div className={`${shell} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-10`}>
         <p className="font-serif text-2xl tracking-[.2em] uppercase">Sarudu·Baras</p>
+        <img src="/logo-svara-bumi.webp" alt="PT Svara Bumi Konsultan" width="600" height="173" loading="lazy" className="h-10 w-auto mix-blend-multiply"/>
         <p className="text-sm text-moss">Pasangkayu, Sulawesi Barat</p>
         <a href="#beranda" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline">Kembali ke atas <Icon name="diagonal" size={17}/></a>
       </div>
