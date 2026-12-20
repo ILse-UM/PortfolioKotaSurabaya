@@ -275,7 +275,7 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
 const archives = [
   { title: 'Buku gambar', url: 'https://drive.google.com/file/d/1hOU6PHnRWTqhDTo_SH4wMAkbQG_52SCX/view?usp=drive_link' },
   { title: 'Laporan akhir', url: 'https://drive.google.com/file/d/1Tkenq-8EhI9T_8SvWjtERbGzpYqafm4Y/view?usp=drive_link' },
-  { title: 'Laporan K3L' },
+  { title: 'Laporan K3L', url: 'https://drive.google.com/file/d/1hrGbgqKfr3XgaOe_CsSBbPnhqNLgRVyy/view?usp=drive_link' },
 ]
 
 function ArchiveSection() {
