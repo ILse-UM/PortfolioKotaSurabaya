@@ -255,7 +255,7 @@ const creators: {id: string; name: string; role: string; nrp: string; portrait?:
   {id:'02', name:'Muhammad Hizza Aryaafi Tsaqif', role:'Tenaga Ahli Sistem Drainase', nrp:'5014231062', portrait:'/tim/hizza.webp'},
   {id:'03', name:'Made Wianda Indiraningtyas', role:'Tenaga Ahli Pengelolaan Limbah Padat dan B3', nrp:'5014231105', portrait:'/tim/made.webp'},
   {id:'04', name:'Ghefira Fahdah', role:'Tenaga Ahli Sistem Penyediaan Air Minum', nrp:'5014231113', portrait:'/tim/ghefira.webp'},
-  {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Tenaga Ahli Sistem Pengelolaan Air Limbah', nrp:'5014231121'},
+  {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Tenaga Ahli Sistem Pengelolaan Air Limbah', nrp:'5014231121', portrait:'/tim/zulhilmi.webp'},
 ]
 
 function CreatorPortrait({ name, role, portrait }: { name: string; role: string; portrait?: string }) {
