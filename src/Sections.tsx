@@ -173,7 +173,7 @@ function OrientationMap() {
     } catch { setFailed(true) }
     return () => { clearTimeout(timer); cancelAnimationFrame(raf); map?.remove(); map = undefined }
   }, [])
-  return <div className="relative h-[52svh] min-h-[320px] overflow-hidden bg-[#e8e2d8]">
+  return <div className="relative h-[70svh] min-h-[420px] lg:h-[88svh] overflow-hidden bg-[#e8e2d8]">
     <div ref={host} style={{ position: 'absolute', inset: 0 }} role="img" aria-label="Peta orientasi: Kawasan Transmigrasi Sarudu Baras di pesisir barat Sulawesi" />
     {failed && <p role="status" className="absolute inset-x-4 bottom-4 bg-paper px-4 py-3 text-sm">Peta tidak termuat. Area kajian ada di pesisir barat Sulawesi Barat.</p>}
   </div>
@@ -194,7 +194,7 @@ export function Kawasan() {
     </dl>
     <div className="mt-16 grid sm:mt-24 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <Reveal><OrientationMap /></Reveal>
-      <Reveal delay={120} className="flex items-center bg-[#ebe5da] px-8 py-12 sm:px-14">
+      <Reveal delay={120} className="flex items-center bg-paper px-8 py-12 sm:px-14">
         <ul className="w-full divide-y divide-forest/15">
           {kawasanRows.map(([k, v]) => <li key={k} className="grid gap-1 py-4 sm:grid-cols-[110px_1fr]"><span className="text-xs font-semibold tracking-[.18em] text-flame uppercase">{k}</span><span className="font-serif text-xl leading-snug">{v}</span></li>)}
         </ul>
