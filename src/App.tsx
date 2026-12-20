@@ -23,12 +23,12 @@ const facilityModels: Record<string,{file:string;name:string;shared?:boolean}> =
 
 type Point = [number, number]
 type Volume = { rings: Point[][]; base: number; height: number }
-const facilityTypes = ['Kolam retensi', 'IPLT', 'Bank sampah', 'TPS3R', 'Air bersih'] as const
+const facilityTypes = ['Kolam retensi', 'IPLT', 'Bank sampah', 'TPS3R', 'Air bersih', 'Kualitas udara', 'Greenbelt'] as const
 type Category = (typeof facilityTypes)[number] | 'Impor'
 type Place = { id: string; name: string; category: Category; area: string; position: Point; description: string; volumes: Volume[]; imported?: boolean }
 const filters = ['Semua', ...facilityTypes] as const
 type Filter = 'Semua' | Category
-const markerColors: Record<Category,string> = { 'Kolam retensi': '#245b80', IPLT: '#804a2d', 'Bank sampah': '#27624f', TPS3R: '#584278', 'Air bersih': '#236b72', Impor: '#454545' }
+const markerColors: Record<Category,string> = { 'Kolam retensi': '#245b80', IPLT: '#804a2d', 'Bank sampah': '#27624f', TPS3R: '#584278', 'Air bersih': '#236b72', 'Kualitas udara': '#8a6a1f', Greenbelt: '#3f7a2e', Impor: '#454545' }
 
 // Points.shp (WGS84), with feature names from Points.dbf, in source order.
 const sourcePoints: [string, number, number, number][] = [
@@ -48,11 +48,14 @@ const sourcePoints: [string, number, number, number][] = [
   ['TPS3R 2',119.3720434080001,-1.5671036929999786,3],
   ['IPAM Sub Unit IKK Rencana',119.47050737200003,-1.491654303999951,4],
   ['IKK Baras',119.32295542600002,-1.608597490999955,4],
-  ['IPAM Rencana Bulu Taba',119.40690466800004,-1.480293010999958,5],
-  ['RWH Komunal Balanti',119.44991666700002,-1.597722221999959,6],
+  ['SPKUA',119.32710482200002,-1.5829444669999475,5],
+  ['Greenbelt Bambakoro',119.2934258250001,-1.421641640999951,6],
+  ['Greenbelt Baras',119.32574654100006,-1.5889081369999758,6],
+  ['IPAM Rencana Bulu Taba',119.40690466800004,-1.480293010999958,4],
+  ['RWH Komunal Balanti',119.44991666700002,-1.597722221999959,4],
 ]
 const places: Place[] = sourcePoints.map(([name,lng,lat,symbol],i)=>({
-  id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[Math.min(symbol,4)],
+  id: `point-${i+1}`, name, position:[lng,lat], category: facilityTypes[symbol],
   area: '5 Aspek', description: facilityModels[name]?.shared
     ? 'Model referensi dipakai bersama oleh beberapa titik sejenis; file tidak menyebut titik mana yang dimaksud.'
     : facilityModels[name] ? 'Model GLB dari lampiran ditampilkan di panel pratinjau.' : 'Belum ada model 3D yang terhubung ke titik ini.',
