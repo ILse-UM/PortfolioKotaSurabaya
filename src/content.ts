@@ -60,6 +60,6 @@ export const menuLinks = [
   { id: 'galeri', label: 'Galeri' },
   { id: 'kawasan', label: 'Kawasan' },
   { id: 'cerita', label: 'Cerita lewat peta' },
-  { id: 'peta', label: 'Peta dan desain' },
+  { id: 'peta', label: 'Peta fasilitas' },
   { id: 'kreator', label: 'Tim' },
 ]
