@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import * as maplibre from 'maplibre-gl'
 import type { Map as LibreMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Kawasan, CeritaPeta, CardStack, TopBar, CtaBar, Reveal } from './Sections'
+import { Kawasan, CeritaPeta, CardStack, TopBar, CtaBar, Reveal, addBoundary } from './Sections'
 
 const satellite = { version: 8 as const, sources: { sat: { type: 'raster' as const, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' } }, layers: [{ id: 'sat', type: 'raster' as const, source: 'sat' }] }
 const GlbPreview = lazy(()=>import('./GlbPreview'))
@@ -169,9 +169,7 @@ function MapView({ visible, selected, detailsId, onPick, children }: { visible: 
       timer = setTimeout(()=>setFailed(true), 14000)
       map.on('load', () => {
         if (timer) clearTimeout(timer)
-        map!.addSource('kawasan', { type: 'geojson', data: '/kawasan.geojson' })
-        map!.addLayer({ id: 'kawasan-fill', type: 'fill', source: 'kawasan', paint: { 'fill-color': '#ffffff', 'fill-opacity': .07 } })
-        map!.addLayer({ id: 'kawasan-line', type: 'line', source: 'kawasan', paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-opacity': .9, 'line-dasharray': [3, 2] } })
+        addBoundary(map!)
         setFailed(false)
         setReady(true)
       })

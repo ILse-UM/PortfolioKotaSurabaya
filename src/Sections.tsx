@@ -214,6 +214,14 @@ const emphasis: Record<Chapter['highlight'], [string, string, unknown][]> = {
 }
 const touched = [...new Set(Object.values(emphasis).flat().map(([l, p]) => `${l}|${p}`))]
 
+// Batas kawasan, ditelusuri dari peta topografi laporan.
+export function addBoundary(map: LibreMap) {
+  map.addSource('kawasan', { type: 'geojson', data: '/kawasan.geojson' })
+  map.addLayer({ id: 'kawasan-fill', type: 'fill', source: 'kawasan', paint: { 'fill-color': '#ffffff', 'fill-opacity': .07 } })
+  map.addLayer({ id: 'kawasan-casing', type: 'line', source: 'kawasan', paint: { 'line-color': '#ffffff', 'line-width': 4 } })
+  map.addLayer({ id: 'kawasan-line', type: 'line', source: 'kawasan', paint: { 'line-color': '#005ae6', 'line-width': 2.5, 'line-dasharray': [3, 2] } })
+}
+
 export function CeritaPeta() {
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<LibreMap | null>(null)
@@ -234,6 +242,7 @@ export function CeritaPeta() {
       map.on('load', () => {
         clearTimeout(timer); setFailed(false)
         touched.forEach(k => { const [l, p] = k.split('|'); try { base.current.set(k, map!.getPaintProperty(l, p as never)) } catch { /* lapisan tidak ada */ } })
+        addBoundary(map!)
         setReady(true)
       })
     } catch { setFailed(true) }
