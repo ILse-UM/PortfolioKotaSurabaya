@@ -251,11 +251,11 @@ function VideoStage() {
 }
 
 const creators: {id: string; name: string; role: string; nrp: string; portrait?: string}[] = [
-  {id:'01', name:'Hafizh Zaky Handoko', role:'Ketua Tim', nrp:'5014231106'},
-  {id:'02', name:'Muhammad Hizza Aryaafi Tsaqif', role:'Anggota', nrp:'5014231062', portrait:'/tim/hizza.webp'},
-  {id:'03', name:'Made Wianda Indiraningtyas', role:'Anggota', nrp:'5014231105', portrait:'/tim/made.webp'},
-  {id:'04', name:'Ghefira Fahdah', role:'Anggota', nrp:'5014231113', portrait:'/tim/ghefira.webp'},
-  {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Anggota', nrp:'5014231121'},
+  {id:'01', name:'Hafizh Zaky Handoko', role:'Ketua Tim, Tenaga Ahli Pengelolaan Kualitas Udara', nrp:'5014231106'},
+  {id:'02', name:'Muhammad Hizza Aryaafi Tsaqif', role:'Tenaga Ahli Sistem Drainase', nrp:'5014231062', portrait:'/tim/hizza.webp'},
+  {id:'03', name:'Made Wianda Indiraningtyas', role:'Tenaga Ahli Pengelolaan Limbah Padat dan B3', nrp:'5014231105', portrait:'/tim/made.webp'},
+  {id:'04', name:'Ghefira Fahdah', role:'Tenaga Ahli Sistem Penyediaan Air Minum', nrp:'5014231113', portrait:'/tim/ghefira.webp'},
+  {id:'05', name:'Muhammad Zulhilmi Aldin Sakha', role:'Tenaga Ahli Sistem Pengelolaan Air Limbah', nrp:'5014231121'},
 ]
 
 function CreatorPortrait({ name, role, portrait }: { name: string; role: string; portrait?: string }) {
