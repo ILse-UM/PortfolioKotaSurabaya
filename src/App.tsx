@@ -272,6 +272,26 @@ function CreatorPortrait({ name, role, portrait }: { name: string; role: string;
   </figure>
 }
 
+const archives = [
+  { title: 'Buku gambar', url: 'https://drive.google.com/file/d/1hOU6PHnRWTqhDTo_SH4wMAkbQG_52SCX/view?usp=drive_link' },
+  { title: 'Laporan akhir', url: 'https://drive.google.com/file/d/1Tkenq-8EhI9T_8SvWjtERbGzpYqafm4Y/view?usp=drive_link' },
+  { title: 'Laporan K3L' },
+]
+
+function ArchiveSection() {
+  const row = 'flex items-center justify-between gap-4 py-5 font-serif text-2xl'
+  return <section id="arsip" tabIndex={-1} aria-labelledby="archive-title" className={`${shell} scroll-mt-14 pb-14 sm:pb-20`}>
+    <div className="border-t border-forest/20 pt-8 sm:pt-10">
+      <SectionHeading id="archive-title">Arsip</SectionHeading>
+    </div>
+    <ul className="mt-8 divide-y divide-forest/15 border-y border-forest/15">
+      {archives.map(a => <li key={a.title}>{a.url
+        ? <a href={a.url} target="_blank" rel="noreferrer" className={`${row} hover:text-flame`}>{a.title}<span aria-hidden="true">↗</span></a>
+        : <span className={`${row} text-moss`}>{a.title}<span className="font-sans text-sm">Belum tersedia</span></span>}</li>)}
+    </ul>
+  </section>
+}
+
 function CreatorSection() {
   return <section id="kreator" tabIndex={-1} aria-labelledby="creator-title" className={`${shell} scroll-mt-4 pb-14 sm:pb-20`}>
     <div className="border-t border-forest/20 pt-8 sm:pt-10">
@@ -325,6 +345,7 @@ export default function App() {
       </section>
       <ModelDialog place={places.find(p=>p.id===modelId) ?? null} onClose={()=>{setModelId(null); landmarkTrigger.current?.focus({ preventScroll: true })}} />
 
+      <ArchiveSection />
       <CreatorSection />
     </main>
     <footer className="border-t border-forest/15 bg-paper pb-11 text-forest">

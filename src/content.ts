@@ -61,5 +61,6 @@ export const menuLinks = [
   { id: 'kawasan', label: 'Kawasan' },
   { id: 'cerita', label: 'Cerita lewat peta' },
   { id: 'peta', label: 'Peta fasilitas' },
+  { id: 'arsip', label: 'Arsip' },
   { id: 'kreator', label: 'Tim' },
 ]
